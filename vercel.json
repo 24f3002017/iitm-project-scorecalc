@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [{ "type": "host", "value": "mlp-scorecalc\\.vercel\\.app" }],
       "destination": "https://iitm-project-calculator.vercel.app/mlp",
       "permanent": true
