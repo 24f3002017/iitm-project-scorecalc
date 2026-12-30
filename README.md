@@ -132,7 +132,7 @@ Sources used while implementing: the supplied official DL & GenAI guidelines PDF
 - MLP submission marks can be determined without a leaderboard maximum when the top-20% or below-10 rule applies; supplied counts are still checked for validity.
 - Score and grade calculations use unrounded marking components. Displayed marks normally use two decimals. The MLP planner rounds required viva marks upward while accounting for floating-point noise near boundaries.
 - Eligibility checkboxes/selectors are self-reported for qualitative criteria. A current Kaggle score cannot prove when the cutoff was crossed, and expected MLP viva marks only support planning.
-- Inputs and theme are saved per browser and origin. If local storage is blocked, the calculators still work for the session.
+- The site starts in Light mode regardless of system settings. Use the theme toggle to choose Dark or Light and save that choice for future visits. Theme choices and calculator inputs are saved per browser and origin. If local storage is blocked, both still work for the current visit.
 - Clipboard access depends on browser support; printing uses the browser print dialog.
 
 ## Deployment

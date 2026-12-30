@@ -1,9 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="light" />
+    <script>
+      // Restore the explicit preference before the first paint, even while React loads.
+      try {
+        if (localStorage.getItem('iitm-project-calculator-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark'
+          document.querySelector('meta[name="color-scheme"]').content = 'dark'
+        }
+      } catch {
+        // Keep the light default when browser storage is unavailable.
+      }
+    </script>
     <meta name="description" content="Independent, student-made project score calculators for IIT Madras BS students. Estimate MLP project marks and DL & GenAI marks, grades, viva targets, and passing criteria." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="IITM BS Project Score Calculator" />
