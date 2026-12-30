@@ -97,6 +97,10 @@ export function SiteShell({ theme, toggleTheme, children }: { theme: 'light' | '
                   <Text type="supporting" color="secondary">© 2026 IITM BS Project Score Calculator</Text>
                 </HStack>
               </HStack>
+              <HStack as="nav" aria-label="Legal" gap={3} wrap="wrap">
+                <Link href="/privacy" type="supporting" aria-current={pathname === '/privacy' ? 'page' : undefined}>Privacy Policy</Link>
+                <Link href="/terms" type="supporting" aria-current={pathname === '/terms' ? 'page' : undefined}>Terms and Conditions</Link>
+              </HStack>
             </VStack>
           </VStack>
         </Center>

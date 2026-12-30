@@ -11,12 +11,16 @@ import { DlPage } from './pages/DlPage'
 import { HomePage } from './pages/HomePage'
 import { MlpPage } from './pages/MlpPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { PrivacyPage } from './pages/PrivacyPage'
+import { TermsPage } from './pages/TermsPage'
 
 function RoutedPage() {
   const { pathname } = useRouter()
   if (pathname === '/') return <HomePage />
   if (pathname === '/mlp') return <MlpPage />
   if (pathname === '/dl-genai') return <DlPage />
+  if (pathname === '/privacy') return <PrivacyPage />
+  if (pathname === '/terms') return <TermsPage />
   return <NotFoundPage />
 }
 

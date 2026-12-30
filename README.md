@@ -2,7 +2,7 @@
 
 An independent, student-made web app for estimating IIT Madras BS project marks, grades, and passing requirements. It includes calculators for the **MLP (Machine Learning Practice) Project** and the **DL & GenAI (Deep Learning & Generative AI) Project**.
 
-The app runs entirely in the browser. Inputs are saved in local storage, calculations run on the device, and there is no account, server, analytics, or external API.
+Calculations run on the device, and inputs are saved in browser local storage. The app has no account system or analytics integration. The Privacy Policy (`/privacy`) explains how local storage and hosting requests are handled; the Terms and Conditions (`/terms`) explain how to use the estimates.
 
 > **Disclaimer:** This is not an official IIT Madras portal and is not affiliated with or endorsed by IIT Madras. All calculations and grade predictions are estimates for informational purposes only. Refer to the official project guidelines and published results for final evaluation.
 
@@ -13,6 +13,8 @@ The app runs entirely in the browser. Inputs are saved in local storage, calcula
 | `/` | Home | Lists the two real project calculators. |
 | `/mlp` | MLP Project | Calculates leaderboard marks, submissions, milestones, notebook, Level-2 viva, bonus, and penalties. Includes passing checks and a viva target planner. |
 | `/dl-genai` | DL & GenAI Project | Calculates leaderboard and project marks, applies the deployment bonus and final cap, and checks passing criteria and the Viva Policy separately. |
+| `/privacy` | Privacy Policy | Explains browser storage, hosting requests, and analytics. |
+| `/terms` | Terms and Conditions | Explains the scope of the unofficial calculator and its estimates. |
 
 ## Tech stack
 
@@ -135,7 +137,7 @@ Sources used while implementing: the supplied official DL & GenAI guidelines PDF
 
 ### Vercel
 
-The included [vercel.json](vercel.json) builds with `npm run build`, publishes `dist`, and rewrites all routes to `index.html` so direct navigation and refresh work on `/`, `/mlp`, `/dl-genai`, and deep links such as `/mlp#score-summary`.
+The included [vercel.json](vercel.json) builds with `npm run build`, publishes `dist`, and rewrites all routes to `index.html` so direct navigation and refresh work on the calculator and legal pages, including deep links such as `/mlp#score-summary`.
 
 1. Import this repository into Vercel as a Vite project.
 2. Use Node.js 22 or newer.
