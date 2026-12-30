@@ -1,7 +1,8 @@
-import { competition as c } from '../config/competition'
-import { statuses, type ProjectInputs } from '../types'
+import { statuses } from '../../types'
+import { competition as c } from './config'
+import type { MlpInputs } from './types'
 
-export const defaults: ProjectInputs = {
+export const mlpDefaults: MlpInputs = {
   best: '', cutoff: '', submissions: '', maximumSubmissions: '', topTwenty: false,
   milestones: null, notebook: '', notebookSource: 'expected', viva: '', vivaSource: 'expected',
   theory: '', batch: 'unknown', bonusEligibility: 'pending', penalty: '0',
@@ -9,17 +10,17 @@ export const defaults: ProjectInputs = {
   targetLeaderboard: '25', example: false,
 }
 
-export const example: ProjectInputs = {
-  ...defaults,
+export const mlpExample: MlpInputs = {
+  ...mlpDefaults,
   best: '0.710', cutoff: '0.650', submissions: '80', maximumSubmissions: '150',
   milestones: 4, notebook: '8', viva: '35', theory: 'september', batch: 'batch1',
   bonusEligibility: 'met', registration: 'met', cutoffDeadline: 'met', levelOne: 'met', example: true,
 }
 
-export function restoreInputs(stored: unknown): ProjectInputs {
-  if (!stored || typeof stored !== 'object') return defaults
+export function restoreMlpInputs(stored: unknown): MlpInputs {
+  if (!stored || typeof stored !== 'object') return mlpDefaults
   const data = stored as Record<string, unknown>
-  const clean = { ...defaults }
+  const clean = { ...mlpDefaults }
   const numericFields = ['best', 'cutoff', 'submissions', 'maximumSubmissions', 'notebook', 'viva', 'penalty', 'targetLeaderboard'] as const
   for (const field of numericFields) {
     const value = data[field]

@@ -1,7 +1,9 @@
-import { competition as c } from '../config/competition'
-import { provisionalGrades, type Grade } from '../config/grading'
-import type { ProjectInputs, Status, Validation } from '../types'
-import { bestInput, countInput, cutoffInput, notebookInput, numberInput, valueOf, vivaInput } from './validation'
+import { atLeast, passingGrades, gradeFor, type Grade } from '../../config/grading'
+import type { Status, Validation } from '../../types'
+import { sumMarks, valueOf } from '../../lib/validation'
+import { competition as c } from './config'
+import type { MlpInputs } from './types'
+import { bestInput, countInput, cutoffInput, notebookInput, penaltyInput, targetInput, vivaInput } from './validation'
 
 export function leaderboardMarks(best: number, cutoff: number) {
   if (bestInput(String(best)).kind !== 'value' || cutoffInput(String(cutoff)).kind !== 'value') return null
@@ -20,7 +22,7 @@ export function submissionMarks(rawCount: string, rawMaximum: string, topTwenty:
   if (count.kind === 'value' && maximum.kind === 'value' && count.value > maximum.value) {
     return { kind: 'invalid', message: 'Your submission count cannot exceed the leaderboard maximum.', rule: 'Check both submission counts.' }
   }
-  if (topTwenty) return { kind: 'value', value: c.submissionMax, rule: 'Rule 1 · Top 20% earns full submission marks.' }
+  if (topTwenty) return { kind: 'value', value: c.submissionMax, rule: `Rule 1 · Top ${c.topPercent}% earns full submission marks.` }
   if (count.kind === 'missing') return { kind: 'missing', rule: 'Enter your number of valid submissions.' }
   if (count.value < c.submissionMinimum) return { kind: 'value', value: 0, rule: `Rule 2 · Fewer than ${c.submissionMinimum} valid submissions earns zero marks.` }
   if (maximum.kind === 'missing') return { kind: 'missing', rule: 'Enter the leaderboard maximum to apply Rule 3.' }
@@ -37,7 +39,7 @@ export function milestoneMarks(count: number | null) {
   return count !== null && Number.isInteger(count) && count >= 0 && count <= c.milestoneMax ? count : null
 }
 
-export function bonusMarks({ theory, batch, bonusEligibility }: Pick<ProjectInputs, 'theory' | 'batch' | 'bonusEligibility'>) {
+export function bonusMarks({ theory, batch, bonusEligibility }: Pick<MlpInputs, 'theory' | 'batch' | 'bonusEligibility'>) {
   if (!theory) return { marks: null, reason: 'Select your theory completion term to check bonus eligibility.' }
   if (!c.theoryTerms[theory].bonusEligible) return { marks: 0, reason: 'This theory completion term earns zero bonus marks.' }
   if (batch === 'batch2') return { marks: 0, reason: 'Batch 2 earns zero bonus marks.' }
@@ -45,22 +47,6 @@ export function bonusMarks({ theory, batch, bonusEligibility }: Pick<ProjectInpu
   if (bonusEligibility === 'pending') return { marks: null, reason: 'Confirm whether you meet the Batch 1 bonus conditions.' }
   if (bonusEligibility === 'unmet') return { marks: 0, reason: 'The Batch 1 bonus conditions are unmet.' }
   return { marks: c.bonusMax, reason: 'Batch 1 and bonus eligibility are confirmed for this theory term.' }
-}
-
-export function sumMarks(values: readonly (number | null)[]): number | null {
-  return values.reduce<number | null>((sum, value) => sum === null || value === null ? null : sum + value, 0)
-}
-
-function atLeast(value: number, threshold: number) {
-  // Allow for arithmetic noise from combining the unrounded marking components.
-  return value >= threshold || threshold - value <= 4 * Number.EPSILON * Math.abs(threshold)
-}
-
-export function gradeFor(total: number) {
-  const index = provisionalGrades.findIndex(({ threshold }) => atLeast(total, threshold))
-  const current = provisionalGrades[index] ?? null
-  const next = index === 0 ? null : provisionalGrades[index < 0 ? provisionalGrades.length - 1 : index - 1]
-  return { current, next, needed: next ? next.threshold - total : null }
 }
 
 export function planViva(threshold: number, fixedMarks: number) {
@@ -75,7 +61,7 @@ export function planViva(threshold: number, fixedMarks: number) {
 }
 
 export function reverseLeaderboard(target: number, cutoff: number, current: number | null) {
-  if (valueOf(numberInput(String(target), { max: c.leaderboardMax })) === null || valueOf(cutoffInput(String(cutoff))) === null) return null
+  if (valueOf(targetInput(String(target))) === null || valueOf(cutoffInput(String(cutoff))) === null) return null
   const required = target === c.leaderboardMax ? c.topScore : cutoff + target / c.leaderboardMax * (c.topScore - cutoff)
   const marks = current === null ? null : leaderboardMarks(current, cutoff)
   return {
@@ -85,7 +71,7 @@ export function reverseLeaderboard(target: number, cutoff: number, current: numb
   }
 }
 
-export function passingEligibility(inputs: ProjectInputs, milestones: number | null, viva: number | null) {
+export function passingEligibility(inputs: MlpInputs, milestones: number | null, viva: number | null) {
   const milestone: Status = milestones === null ? 'pending' : milestones >= c.milestoneMinimum ? 'met' : 'unmet'
   let levelTwo: Status = 'pending'
   if (inputs.levelTwo === 'unmet' || (inputs.vivaSource === 'actual' && viva !== null && viva < c.vivaMinimum)) {
@@ -107,7 +93,7 @@ export function passingEligibility(inputs: ProjectInputs, milestones: number | n
 
 export type GradePlan = Grade & ReturnType<typeof planViva>
 
-export function projectResult(inputs: ProjectInputs) {
+export function projectResult(inputs: MlpInputs) {
   const best = valueOf(bestInput(inputs.best))
   const cutoff = valueOf(cutoffInput(inputs.cutoff))
   const leaderboard = best !== null && cutoff !== null ? leaderboardMarks(best, cutoff) : null
@@ -116,14 +102,14 @@ export function projectResult(inputs: ProjectInputs) {
   const viva = valueOf(vivaInput(inputs.viva))
   const milestones = milestoneMarks(inputs.milestones)
   const bonus = bonusMarks(inputs)
-  const penalty = valueOf(numberInput(inputs.penalty.trim() || '0'))
+  const penalty = valueOf(penaltyInput(inputs.penalty.trim() || '0'))
   const beforeViva = sumMarks([notebook, milestones, leaderboard?.marks ?? null, valueOf(submission)])
   const base = sumMarks([beforeViva, viva])
   const fixed = sumMarks([beforeViva, bonus.marks, penalty === null ? null : -penalty])
   const total = sumMarks([fixed, viva])
   const maximum = bonus.marks === null ? null : c.baseMax + bonus.marks
   const grade = total === null ? null : gradeFor(total)
-  const plans: GradePlan[] | null = fixed === null ? null : provisionalGrades.map((grade) => ({ ...grade, ...planViva(grade.threshold, fixed) }))
+  const plans: GradePlan[] | null = fixed === null ? null : passingGrades.map((grade) => ({ ...grade, ...planViva(grade.threshold, fixed) }))
   const eligibility = passingEligibility(inputs, milestones, viva)
   return { best, cutoff, leaderboard, submission, notebook, viva, milestones, bonus, penalty, base, total, maximum, grade, plans, eligibility }
 }

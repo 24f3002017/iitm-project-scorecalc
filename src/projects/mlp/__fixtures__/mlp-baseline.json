@@ -1,0 +1,597 @@
+{
+  "defaults": {
+    "leaderboard": null,
+    "submission": {
+      "kind": "missing",
+      "rule": "Enter your number of valid submissions."
+    },
+    "notebook": null,
+    "viva": null,
+    "milestones": null,
+    "bonus": {
+      "marks": null,
+      "reason": "Select your theory completion term to check bonus eligibility."
+    },
+    "penalty": 0,
+    "base": null,
+    "total": null,
+    "maximum": null,
+    "grade": null,
+    "eligibility": {
+      "met": 0,
+      "overall": "pending",
+      "requirements": [
+        [
+          "registration",
+          "pending"
+        ],
+        [
+          "cutoffDeadline",
+          "pending"
+        ],
+        [
+          "milestones",
+          "pending"
+        ],
+        [
+          "levelOne",
+          "pending"
+        ],
+        [
+          "levelTwo",
+          "pending"
+        ]
+      ]
+    }
+  },
+  "example": {
+    "leaderboard": {
+      "marks": 23.999999999999993,
+      "percentage": 79.99999999999997,
+      "crossed": true
+    },
+    "submission": {
+      "kind": "value",
+      "value": 2.5,
+      "rule": "Rule 3 · Marks scale with valid submissions above the minimum."
+    },
+    "notebook": 8,
+    "viva": 35,
+    "milestones": 4,
+    "bonus": {
+      "marks": 5,
+      "reason": "Batch 1 and bonus eligibility are confirmed for this theory term."
+    },
+    "penalty": 0,
+    "base": 73.5,
+    "total": 78.5,
+    "maximum": 105,
+    "grade": "B",
+    "eligibility": {
+      "met": 4,
+      "overall": "pending",
+      "requirements": [
+        [
+          "registration",
+          "met"
+        ],
+        [
+          "cutoffDeadline",
+          "met"
+        ],
+        [
+          "milestones",
+          "met"
+        ],
+        [
+          "levelOne",
+          "met"
+        ],
+        [
+          "levelTwo",
+          "pending"
+        ]
+      ]
+    }
+  },
+  "example_actual_viva": {
+    "leaderboard": {
+      "marks": 23.999999999999993,
+      "percentage": 79.99999999999997,
+      "crossed": true
+    },
+    "submission": {
+      "kind": "value",
+      "value": 2.5,
+      "rule": "Rule 3 · Marks scale with valid submissions above the minimum."
+    },
+    "notebook": 8,
+    "viva": 35,
+    "milestones": 4,
+    "bonus": {
+      "marks": 5,
+      "reason": "Batch 1 and bonus eligibility are confirmed for this theory term."
+    },
+    "penalty": 0,
+    "base": 73.5,
+    "total": 78.5,
+    "maximum": 105,
+    "grade": "B",
+    "eligibility": {
+      "met": 5,
+      "overall": "met",
+      "requirements": [
+        [
+          "registration",
+          "met"
+        ],
+        [
+          "cutoffDeadline",
+          "met"
+        ],
+        [
+          "milestones",
+          "met"
+        ],
+        [
+          "levelOne",
+          "met"
+        ],
+        [
+          "levelTwo",
+          "met"
+        ]
+      ]
+    }
+  },
+  "example_pending_bonus": {
+    "leaderboard": {
+      "marks": 23.999999999999993,
+      "percentage": 79.99999999999997,
+      "crossed": true
+    },
+    "submission": {
+      "kind": "value",
+      "value": 2.5,
+      "rule": "Rule 3 · Marks scale with valid submissions above the minimum."
+    },
+    "notebook": 8,
+    "viva": 35,
+    "milestones": 4,
+    "bonus": {
+      "marks": null,
+      "reason": "Confirm whether you meet the Batch 1 bonus conditions."
+    },
+    "penalty": 0,
+    "base": 73.5,
+    "total": null,
+    "maximum": null,
+    "grade": null,
+    "eligibility": {
+      "met": 4,
+      "overall": "pending",
+      "requirements": [
+        [
+          "registration",
+          "met"
+        ],
+        [
+          "cutoffDeadline",
+          "met"
+        ],
+        [
+          "milestones",
+          "met"
+        ],
+        [
+          "levelOne",
+          "met"
+        ],
+        [
+          "levelTwo",
+          "pending"
+        ]
+      ]
+    }
+  },
+  "example_batch2": {
+    "leaderboard": {
+      "marks": 23.999999999999993,
+      "percentage": 79.99999999999997,
+      "crossed": true
+    },
+    "submission": {
+      "kind": "value",
+      "value": 2.5,
+      "rule": "Rule 3 · Marks scale with valid submissions above the minimum."
+    },
+    "notebook": 8,
+    "viva": 35,
+    "milestones": 4,
+    "bonus": {
+      "marks": 0,
+      "reason": "Batch 2 earns zero bonus marks."
+    },
+    "penalty": 0,
+    "base": 73.5,
+    "total": 73.5,
+    "maximum": 100,
+    "grade": "B",
+    "eligibility": {
+      "met": 4,
+      "overall": "pending",
+      "requirements": [
+        [
+          "registration",
+          "met"
+        ],
+        [
+          "cutoffDeadline",
+          "met"
+        ],
+        [
+          "milestones",
+          "met"
+        ],
+        [
+          "levelOne",
+          "met"
+        ],
+        [
+          "levelTwo",
+          "pending"
+        ]
+      ]
+    }
+  },
+  "example_january": {
+    "leaderboard": {
+      "marks": 23.999999999999993,
+      "percentage": 79.99999999999997,
+      "crossed": true
+    },
+    "submission": {
+      "kind": "value",
+      "value": 2.5,
+      "rule": "Rule 3 · Marks scale with valid submissions above the minimum."
+    },
+    "notebook": 8,
+    "viva": 35,
+    "milestones": 4,
+    "bonus": {
+      "marks": 0,
+      "reason": "This theory completion term earns zero bonus marks."
+    },
+    "penalty": 0,
+    "base": 73.5,
+    "total": 73.5,
+    "maximum": 100,
+    "grade": "B",
+    "eligibility": {
+      "met": 4,
+      "overall": "pending",
+      "requirements": [
+        [
+          "registration",
+          "met"
+        ],
+        [
+          "cutoffDeadline",
+          "met"
+        ],
+        [
+          "milestones",
+          "met"
+        ],
+        [
+          "levelOne",
+          "met"
+        ],
+        [
+          "levelTwo",
+          "pending"
+        ]
+      ]
+    }
+  },
+  "example_penalty2": {
+    "leaderboard": {
+      "marks": 23.999999999999993,
+      "percentage": 79.99999999999997,
+      "crossed": true
+    },
+    "submission": {
+      "kind": "value",
+      "value": 2.5,
+      "rule": "Rule 3 · Marks scale with valid submissions above the minimum."
+    },
+    "notebook": 8,
+    "viva": 35,
+    "milestones": 4,
+    "bonus": {
+      "marks": 5,
+      "reason": "Batch 1 and bonus eligibility are confirmed for this theory term."
+    },
+    "penalty": 2,
+    "base": 73.5,
+    "total": 76.5,
+    "maximum": 105,
+    "grade": "B",
+    "eligibility": {
+      "met": 4,
+      "overall": "pending",
+      "requirements": [
+        [
+          "registration",
+          "met"
+        ],
+        [
+          "cutoffDeadline",
+          "met"
+        ],
+        [
+          "milestones",
+          "met"
+        ],
+        [
+          "levelOne",
+          "met"
+        ],
+        [
+          "levelTwo",
+          "pending"
+        ]
+      ]
+    }
+  },
+  "example_cutoff_equal": {
+    "leaderboard": {
+      "marks": 0,
+      "percentage": 0,
+      "crossed": false
+    },
+    "submission": {
+      "kind": "value",
+      "value": 2.5,
+      "rule": "Rule 3 · Marks scale with valid submissions above the minimum."
+    },
+    "notebook": 8,
+    "viva": 35,
+    "milestones": 4,
+    "bonus": {
+      "marks": 5,
+      "reason": "Batch 1 and bonus eligibility are confirmed for this theory term."
+    },
+    "penalty": 0,
+    "base": 49.5,
+    "total": 54.5,
+    "maximum": 105,
+    "grade": "D",
+    "eligibility": {
+      "met": 4,
+      "overall": "pending",
+      "requirements": [
+        [
+          "registration",
+          "met"
+        ],
+        [
+          "cutoffDeadline",
+          "met"
+        ],
+        [
+          "milestones",
+          "met"
+        ],
+        [
+          "levelOne",
+          "met"
+        ],
+        [
+          "levelTwo",
+          "pending"
+        ]
+      ]
+    }
+  },
+  "example_top_score": {
+    "leaderboard": {
+      "marks": 30,
+      "percentage": 100,
+      "crossed": true
+    },
+    "submission": {
+      "kind": "value",
+      "value": 5,
+      "rule": "Rule 3 · Marks scale with valid submissions above the minimum."
+    },
+    "notebook": 10,
+    "viva": 50,
+    "milestones": 5,
+    "bonus": {
+      "marks": 5,
+      "reason": "Batch 1 and bonus eligibility are confirmed for this theory term."
+    },
+    "penalty": 0,
+    "base": 100,
+    "total": 105,
+    "maximum": 105,
+    "grade": "S",
+    "eligibility": {
+      "met": 4,
+      "overall": "pending",
+      "requirements": [
+        [
+          "registration",
+          "met"
+        ],
+        [
+          "cutoffDeadline",
+          "met"
+        ],
+        [
+          "milestones",
+          "met"
+        ],
+        [
+          "levelOne",
+          "met"
+        ],
+        [
+          "levelTwo",
+          "pending"
+        ]
+      ]
+    }
+  },
+  "example_low_viva": {
+    "leaderboard": {
+      "marks": 23.999999999999993,
+      "percentage": 79.99999999999997,
+      "crossed": true
+    },
+    "submission": {
+      "kind": "value",
+      "value": 2.5,
+      "rule": "Rule 3 · Marks scale with valid submissions above the minimum."
+    },
+    "notebook": 8,
+    "viva": 24.99,
+    "milestones": 4,
+    "bonus": {
+      "marks": 5,
+      "reason": "Batch 1 and bonus eligibility are confirmed for this theory term."
+    },
+    "penalty": 0,
+    "base": 63.489999999999995,
+    "total": 68.49,
+    "maximum": 105,
+    "grade": "C",
+    "eligibility": {
+      "met": 4,
+      "overall": "unmet",
+      "requirements": [
+        [
+          "registration",
+          "met"
+        ],
+        [
+          "cutoffDeadline",
+          "met"
+        ],
+        [
+          "milestones",
+          "met"
+        ],
+        [
+          "levelOne",
+          "met"
+        ],
+        [
+          "levelTwo",
+          "unmet"
+        ]
+      ]
+    }
+  },
+  "example_d_grade": {
+    "leaderboard": {
+      "marks": 23.999999999999993,
+      "percentage": 79.99999999999997,
+      "crossed": true
+    },
+    "submission": {
+      "kind": "value",
+      "value": 2.5,
+      "rule": "Rule 3 · Marks scale with valid submissions above the minimum."
+    },
+    "notebook": 4,
+    "viva": 20,
+    "milestones": 4,
+    "bonus": {
+      "marks": 5,
+      "reason": "Batch 1 and bonus eligibility are confirmed for this theory term."
+    },
+    "penalty": 0,
+    "base": 54.49999999999999,
+    "total": 59.49999999999999,
+    "maximum": 105,
+    "grade": "D",
+    "eligibility": {
+      "met": 4,
+      "overall": "unmet",
+      "requirements": [
+        [
+          "registration",
+          "met"
+        ],
+        [
+          "cutoffDeadline",
+          "met"
+        ],
+        [
+          "milestones",
+          "met"
+        ],
+        [
+          "levelOne",
+          "met"
+        ],
+        [
+          "levelTwo",
+          "unmet"
+        ]
+      ]
+    }
+  },
+  "example_zero": {
+    "leaderboard": {
+      "marks": 0,
+      "percentage": 0,
+      "crossed": false
+    },
+    "submission": {
+      "kind": "value",
+      "value": 0,
+      "rule": "Rule 2 · Fewer than 10 valid submissions earns zero marks."
+    },
+    "notebook": 0,
+    "viva": 0,
+    "milestones": 0,
+    "bonus": {
+      "marks": 0,
+      "reason": "This theory completion term earns zero bonus marks."
+    },
+    "penalty": 0,
+    "base": 0,
+    "total": 0,
+    "maximum": 100,
+    "grade": null,
+    "eligibility": {
+      "met": 0,
+      "overall": "unmet",
+      "requirements": [
+        [
+          "registration",
+          "pending"
+        ],
+        [
+          "cutoffDeadline",
+          "pending"
+        ],
+        [
+          "milestones",
+          "unmet"
+        ],
+        [
+          "levelOne",
+          "pending"
+        ],
+        [
+          "levelTwo",
+          "pending"
+        ]
+      ]
+    }
+  }
+}

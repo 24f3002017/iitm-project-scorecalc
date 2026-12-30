@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { bonusMarks, gradeFor, leaderboardMarks, milestoneMarks, passingEligibility, planViva, projectResult, reverseLeaderboard, submissionMarks, sumMarks } from './calculations'
-import { defaults, example, restoreInputs } from './inputs'
-import { bestInput, countInput, cutoffInput, notebookInput, numberInput, vivaInput } from './validation'
+import { gradeFor } from '../../config/grading'
+import { numberInput, sumMarks } from '../../lib/validation'
+import { bonusMarks, leaderboardMarks, milestoneMarks, passingEligibility, planViva, projectResult, reverseLeaderboard, submissionMarks } from './calculations'
+import { mlpDefaults as defaults, mlpExample as example, restoreMlpInputs as restoreInputs } from './inputs'
+import { bestInput, countInput, cutoffInput, notebookInput, vivaInput } from './validation'
 
 describe('leaderboard marks', () => {
   it('scales Kaggle performance and computes the percentage', () => {
@@ -104,7 +106,7 @@ describe('bonus, penalties and totals', () => {
     expect(bonusMarks({ theory, batch: 'unknown', bonusEligibility: 'met' }).marks).toBeNull()
   })
 
-  it('reproduces the hypothetical example and its grade targets', () => {
+  it('reproduces the hypothetical example and its grade targets after migration', () => {
     const result = projectResult(example)
     expect(result.leaderboard?.marks).toBeCloseTo(24, 12)
     expect(result.submission).toMatchObject({ value: 2.5 })
@@ -141,13 +143,15 @@ describe('bonus, penalties and totals', () => {
   })
 })
 
-describe('grades and target planning', () => {
-  it.each([[90, 'S'], [80, 'A'], [70, 'B'], [60, 'C'], [50, 'D'], [89.999, 'A'], [79.999, 'B'], [69.999, 'C'], [59.999, 'D']])(
-    'uses the provisional threshold for %s', (score, grade) => expect(gradeFor(score).current?.letter).toBe(grade),
-  )
+describe('confirmed grades and target planning', () => {
+  it.each([
+    [90, 'S'], [89.999, 'A'], [80, 'A'], [79.999, 'B'], [70, 'B'], [69.999, 'C'],
+    [60, 'C'], [59.999, 'D'], [50, 'D'], [49.999, 'E'], [40, 'E'], [39.999, 'U'], [39.99, 'U'], [0, 'U'],
+  ])('uses the confirmed threshold for %s -> %s', (score, grade) => expect(gradeFor(score).current.letter).toBe(grade))
 
-  it('shows the next grade and remaining marks below the D threshold', () => {
-    expect(gradeFor(49.5)).toEqual({ current: null, next: { letter: 'D', threshold: 50 }, needed: 0.5 })
+  it('shows the next grade and remaining marks below the 40 threshold', () => {
+    expect(gradeFor(39.5)).toMatchObject({ current: { letter: 'U' }, next: { letter: 'E', threshold: 40 }, needed: 0.5 })
+    expect(gradeFor(49.5)).toMatchObject({ current: { letter: 'E' }, next: { letter: 'D', threshold: 50 }, needed: 0.5 })
     expect(gradeFor(105).next).toBeNull()
   })
 
@@ -168,7 +172,7 @@ describe('grades and target planning', () => {
   })
 })
 
-describe('passing eligibility', () => {
+describe('MLP passing eligibility regression', () => {
   it('requires independent deadline confirmation', () => {
     expect(projectResult({ ...example, cutoffDeadline: 'pending' }).eligibility.requirements[1].status).toBe('pending')
   })

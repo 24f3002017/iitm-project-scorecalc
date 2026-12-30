@@ -40,6 +40,7 @@ datasets/
 *.ipynb
 
 # Temporary files, logs and OS metadata
+.hallmark/
 tmp/
 temp/
 *.tmp
@@ -48,3 +49,6 @@ temp/
 *.log
 .DS_Store
 Thumbs.db
+
+# Review screenshots (kept locally, not committed)
+screenshots/

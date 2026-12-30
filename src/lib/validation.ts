@@ -1,4 +1,3 @@
-import { competition as c } from '../config/competition'
 import type { Validation } from '../types'
 
 export function numberInput(raw: string, options: { max?: number; exclusiveMax?: boolean; integer?: boolean } = {}): Validation {
@@ -17,13 +16,12 @@ export function numberInput(raw: string, options: { max?: number; exclusiveMax?:
   return { kind: 'value', value }
 }
 
-export const bestInput = (raw: string) => numberInput(raw, { max: c.topScore })
-export const cutoffInput = (raw: string) => numberInput(raw, { max: c.topScore, exclusiveMax: true })
 export const countInput = (raw: string) => numberInput(raw, { integer: true })
-export const notebookInput = (raw: string) => numberInput(raw, { max: c.notebookMax })
-export const vivaInput = (raw: string) => numberInput(raw, { max: c.vivaMax })
-export const targetInput = (raw: string) => numberInput(raw, { max: c.leaderboardMax })
 
 export function valueOf<T>(parsed: Validation<T>): T | null {
   return parsed.kind === 'value' ? parsed.value : null
+}
+
+export function sumMarks(values: readonly (number | null)[]): number | null {
+  return values.reduce<number | null>((sum, value) => sum === null || value === null ? null : sum + value, 0)
 }

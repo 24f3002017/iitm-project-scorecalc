@@ -1,20 +1,31 @@
-# MLP ScoreCalc
+# IITM BS Project Score Calculator
 
-MLP ScoreCalc is a client-side calculator for the IIT Madras BS Machine Learning Practice project in the September 2026 term (2026T3). It converts Kaggle scores and submissions into project marks, estimates a provisional grade, and helps students plan their Level-2 viva.
+An independent, student-made web app for estimating IIT Madras BS project marks, grades, and passing requirements. It includes calculators for the **MLP (Machine Learning Practice) Project** and the **DL & GenAI (Deep Learning & Generative AI) Project**.
 
-## Features
+The app runs entirely in the browser. Inputs are saved in local storage, calculations run on the device, and there is no account, server, analytics, or external API.
 
-- Live leaderboard calculator with a fixed top score, a cutoff indicator, and a reverse calculator for target Kaggle scores
-- Submission, milestone, notebook, viva, bonus, and registration penalty inputs
-- Score breakdown, provisional grade, and grade targets with the minimum viva score for each grade
-- Independent checklist for registration, cutoff deadline compliance, milestones, and viva clearance
-- Light and dark modes, local input persistence, a hypothetical example, confirmed reset, clipboard summary, and browser printing
+> **Disclaimer:** This is not an official IIT Madras portal and is not affiliated with or endorsed by IIT Madras. All calculations and grade predictions are estimates for informational purposes only. Refer to the official project guidelines and published results for final evaluation.
 
-The stack is React, TypeScript, Vite, Tailwind CSS, Lucide React, Vitest, and browser LocalStorage. Calculations run on the device and the app uses local assets. It requires no server, registration, analytics, environment variables, or external API.
+## Calculators
 
-## Run locally
+| Route | Calculator | What it does |
+| --- | --- | --- |
+| `/` | Home | Lists the two real project calculators. |
+| `/mlp` | MLP Project (2026T3) | Preserves the existing MLP calculator: leaderboard formula, submissions, milestones, notebook marks, Level-2 viva, bonus, registration penalty, passing checklist, target grade planner, reverse leaderboard calculator, and confirmed S–U grade scale. |
+| `/dl-genai` | DL & GenAI Project (T3 2026) | Combines published component marks, adds the optional deployment bonus with a 100-point final cap, estimates the grade, and checks passing criteria and the September 2026 Viva Policy separately. |
 
-Use Node.js 22.12 or later. For a clean checkout, install dependencies and start the dev server.
+## Tech stack
+
+- React 19 + TypeScript + Vite
+- Astryx Design System (`@astryxdesign/core`, `@astryxdesign/theme-neutral`, StyleX) with the neutral theme and local Figtree fonts
+- Lucide React icons
+- Vitest for unit and regression tests
+- Browser LocalStorage for saved inputs and theme preference
+- Vercel / Netlify static deployment configurations with SPA fallback
+
+## Local development
+
+Use Node.js 22.12 or later (the repo includes `.nvmrc` with Node 22).
 
 ```sh
 npm install
@@ -26,57 +37,185 @@ Open the URL printed by Vite, typically `http://localhost:5173`.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Starts the Vite development server |
-| `npm run test` | Runs the Vitest suite once and exits |
+| `npm test` | Runs the Vitest suite once and exits |
 | `npm run typecheck` | Checks TypeScript |
-| `npm run build` | Type-checks and builds the static website into `dist/` |
-| `npm run preview` | Serves the built files locally, typically on port 4173 |
+| `npm run build` | Type-checks and builds the static site into `dist/` |
+| `npm run preview` | Serves the built site locally, typically on port 4173 |
+| `npx astryx doctor --built dist` | Checks the Astryx setup and built styles |
 
 ## Calculation rules and sources
 
-Page numbers below refer to the supplied *MLP Project Guidelines*. The source document is excluded from Git and the deployable assets.
+### Shared grade scale
+
+Both calculators use the confirmed continuous thresholds:
+
+| Grade | Minimum total |
+| --- | --- |
+| S | 90 |
+| A | 80 |
+| B | 70 |
+| C | 60 |
+| D | 50 |
+| E | 40 |
+| U (Fail) | Below 40 |
+
+Grade boundaries are evaluated on the final estimated total. Passing requirements are tracked separately from the letter grade.
+
+### MLP Project (2026T3)
+
+The existing MLP scoring model and eligibility logic are preserved. The confirmed E and U grade boundaries extend the old scale without changing totals, component marks, bonus rules, penalties, or eligibility checks.
 
 | Component | Rule used | Source |
 | --- | --- | --- |
-| Leaderboard | `L = 30 × (best − cutoff) / (top − cutoff)`, bounded to 0–30. A score equal to the cutoff earns zero and does not cross it. | Guidelines p. 4. The term clarification sets the top score to `0.725` and specifies strict cutoff crossing. |
-| Submissions | Top 20% on the public leaderboard earns 5 marks. Otherwise, `N < 10` earns 0. Remaining cases use `S = 5 × (N − 10) / (Nmax − 10)`. Only valid submissions from the registered notebook count. | Guidelines pp. 4–5. |
-| Milestones | One mark for each completed milestone, up to 5. At least two milestones are mandatory. | Guidelines pp. 4–7. The term clarification specifies one mark per milestone. |
-| Notebook and viva | Notebook marks are out of 10. Level-2 viva marks are out of 50, with a mandatory minimum of 25. | Guidelines pp. 3–5 and 7–9. |
-| Bonus | Students from May or September 2026 theory can earn 5 marks in Batch 1 with confirmed eligibility. Batch 2 and January 2026 or earlier earn zero. | Guidelines pp. 2–3 and the term clarification. |
-| Registration penalty | Subtract the entered deduction. The guidelines specify one mark per late week. | Guidelines p. 1. |
-| Project total | `Base = NB + M + L + S + V`. The final estimate is `Base + bonus − penalty`. The maximum is 100 or 105 depending on the confirmed bonus. | Guidelines pp. 2–5, with the registration penalty from p. 1. |
-| Passing checklist | Successful registration, cutoff crossed by the applicable deadline, at least two milestones, confirmed Level-1 clearance, and confirmed Level-2 clearance with at least 25 actual marks. | Guidelines pp. 1–5 and 7–9. |
-| Target grade | Required viva marks are the grade threshold minus all other marks, with a floor of 25. A requirement above 50 is unachievable. The displayed requirement rounds up to two decimals. | Derived from the total formula and viva minimum. The grade thresholds are provisional. |
-| Reverse leaderboard | `Required Kaggle score = cutoff + (target marks / 30) × (top − cutoff)`. | Rearranged from the leaderboard formula on p. 4. |
+| Leaderboard | `L = 30 × (best − cutoff) / (0.725 − cutoff)`, bounded to 0–30. A score equal to the cutoff earns zero and does not count as crossing it. | Supplied MLP guidelines p. 4 and term clarification. |
+| Submissions | Top 20% earns 5 marks. Otherwise fewer than 10 valid submissions earns 0; remaining cases use `S = 5 × (N − 10) / (Nmax − 10)`. | Guidelines pp. 4–5. |
+| Milestones | One mark per completed milestone, up to 5; at least 2 are mandatory. | Guidelines pp. 4–7 and term clarification. |
+| Notebook and viva | Notebook out of 10. Level-2 viva out of 50 with a mandatory minimum of 25. | Guidelines pp. 3–5 and 7–9. |
+| Bonus | May or September 2026 theory students can earn up to 5 bonus marks in Batch 1 when confirmed eligible. Batch 2 and January 2026 or earlier earn zero. | Guidelines pp. 2–3 and term clarification. |
+| Penalty | Subtract the entered registration penalty; the guideline specifies 1 mark per late week. | Guidelines p. 1. |
+| Total | `Base = notebook + milestones + leaderboard + submissions + viva`. Estimated total is `Base + bonus − penalty`; maximum is 100 or 105 depending on the confirmed bonus. | Guidelines pp. 2–5. |
+| Passing checklist | Registration, cutoff crossed by the term deadline, at least 2 milestones, Level-1 clearance, and Level-2 clearance with at least 25 actual marks. | Guidelines pp. 1–5 and 7–9. |
+| Target planner | Required viva marks are the grade threshold minus all other fixed marks, floored at 25 and rounded upward to two decimals where needed. A target above 50 is unachievable. | Derived from the total formula and viva minimum. |
+| Reverse leaderboard | `Required Kaggle score = cutoff + (target marks / 30) × (0.725 − cutoff)`. | Rearranged from the leaderboard formula. |
 
-A hypothetical 0.710 Kaggle score with a 0.650 cutoff, 80 of 150 submissions, 8 notebook marks, four milestones, 35 viva marks, five bonus marks, and no penalty produces 24.00 leaderboard marks, 2.50 submission marks, and a 73.50 base. The estimate is 78.50/105 (B), 1.50 short of A. The minimum viva targets are 36.50 for A and 46.50 for S.
+The hypothetical example (Kaggle 0.710, cutoff 0.650, 80/150 submissions, 8 notebook marks, 4 milestones, 35 viva marks, 5 bonus marks, no penalty) produces 24.00 leaderboard marks, 2.50 submission marks, 73.50 base, and 78.50/105 (B). The minimum viva targets are 36.50 for A and 46.50 for S.
 
-## Competition and grade configuration
+### DL & GenAI Project (T3 2026)
 
-Update [competition.ts](src/config/competition.ts) for the term labels, leaderboard maximum and top score, component maxima, submission minimum, eligibility minima, and deadlines. The actual cutoff and leaderboard submission maximum remain student inputs. Example values live in [inputs.ts](src/lib/inputs.ts) and are labelled hypothetical.
+| Component | Maximum | Notes |
+| --- | --- | --- |
+| Kaggle performance (`KP`) | 30 | Kaggle cutoff 0.65 is part of the passing checklist. |
+| Notebook and code quality (`C`) | 5 | — |
+| Project report (`projectReportMarks`) | 10 | Individual input range **0–10**. |
+| Report submission (`reportSubmissionMarks`) | 5 | Individual input range **0–5**, for 15 marks combined across the two report fields. |
+| Level-2 viva (`V`) | 40 | Standard viva minimum is 20/40. |
+| Milestones (`M`) | 10 | At least 2 of 5 milestones are required for passing. |
+| Base score | 100 | `baseScore = kaggleMarks + notebookMarks + projectReportMarks + reportSubmissionMarks + vivaMarks + milestoneMarks`. |
+| Deployment bonus | +5 | Optional and user-confirmed. |
+| Final score | 100 | `finalScore = min(100, baseScore + deploymentBonus)`. |
 
-Update [grading.ts](src/config/grading.ts) to change the provisional thresholds. Keep them in descending order. The current lower bounds are S 90, A 80, B 70, C 60, and D 50. Scores below 50 are below the provisional D threshold. The supplied guidelines do not specify letter-grade boundaries. Update the example and [unit tests](src/lib/calculations.test.ts) after a term or policy change.
+Examples covered by tests:
+
+- Base 98 + deployment bonus 5 = **100**
+- Base 100 + deployment bonus 5 = **100**
+- Base 87 + bonus 5 = **92 (S)**
+- Base 75 + bonus 5 = **80 (A)**
+- 69.99 = **C**; 70 = **B**
+- 39.99 = **U (Fail)**
+
+Passing is evaluated independently of the grade:
+
+- Standard passing requires a final score of at least **50/100** and a Level-2 viva of at least **20/40**, plus registration, the Kaggle cutoff, at least 2 of 5 milestones, and Level-1 viva clearance.
+- Official project criteria also cover at least three model types (from-scratch, pretrained, and a model of your choice), W&B runs and comparisons, and a commit history spanning more than three weeks. These qualitative items are referenced in the UI and are not auto-scored.
+- **DLGenAI Viva Policy (September 2026 onwards):** Level-2 viva **below 15/40** gives a **U grade and redo**; **15 to below 25/40** may be passed with a **D/E grade at instructor discretion**; **25/40 or higher** is outside that discretion band. Standard passing criteria are still displayed separately.
+- Deadlines from the official guidelines: registration Form 1 due **October 20, 2026**; report and deployment Forms 2–3 due **November 30, 2026**; cutoff/viva dates **October 30 / November 15, 2026** for January 2026 or earlier, and **November 15 / November 30, 2026** for May or September 2026.
+
+Sources used while implementing: the supplied official DL & GenAI guidelines PDF, the DL & GenAI Project Report Guidelines PDF, and the published DLGenAI Viva Policy effective September 2026 onwards. The source PDFs are excluded from Git via `.gitignore` and are not part of the deployed build.
 
 ## Assumptions and limitations
 
-- Final marks and grade stay incomplete when a required component is missing or invalid, or when the bonus is pending. An entered penalty of zero or a blank penalty field assumes there is no deduction. Partial-week penalties must come from the official assessment.
-- Submission marks can be determined without a maximum when the top-20% rule or below-10 rule applies. The calculator still checks any supplied counts for validity and consistency. When the formula applies and the denominator is zero, it displays an explanation and leaves the result incomplete.
-- The score and grade models use unrounded marking components. Displayed marks normally use two decimals. The planner rounds the required viva score upward, accounting for floating-point noise near exact boundaries.
-- Eligibility selections are self-reported. A current Kaggle score above the cutoff cannot verify when it was crossed. Expected viva marks support planning. Level-2 clearance requires actual marks and a reported clearance.
-- Inputs and theme are saved per browser and site origin. If storage is blocked, calculations work for the current session. Clipboard access depends on browser support and provides a manual-copy fallback. Print layouts work through the browser's print command.
-- Keep the supplied guidelines, notebooks, datasets, credentials, and any private academic material out of the deployment repository and `public/`. Only the static build output should be hosted.
+- Incomplete or invalid required inputs leave the estimated total and grade incomplete. In the DL calculator, project report marks are accepted only from 0–10 and report submission marks only from 0–5; exceeding either individual limit makes the result incomplete.
+- MLP submission marks can be determined without a leaderboard maximum when the top-20% or below-10 rule applies; supplied counts are still checked for validity.
+- Score and grade calculations use unrounded marking components. Displayed marks normally use two decimals. The MLP planner rounds required viva marks upward while accounting for floating-point noise near boundaries.
+- Eligibility checkboxes/selectors are self-reported for qualitative criteria. A current Kaggle score cannot prove when the cutoff was crossed, and expected MLP viva marks only support planning.
+- Inputs and theme are saved per browser and origin. If local storage is blocked, the calculators still work for the session.
+- Clipboard access depends on browser support; printing uses the browser print dialog.
 
-## Deploy on Vercel
+## Deployment
 
-Import the repository as a Vite project. The included [Vercel configuration](vercel.json) uses `npm run build` and publishes `dist`. Choose Node.js 22 or newer in project settings and deploy. See [Vite's Vercel deployment guide](https://vite.dev/guide/static-deploy.html#vercel).
+### Vercel
 
-## Deploy on Netlify
+The included [vercel.json](vercel.json) builds with `npm run build`, publishes `dist`, and rewrites all routes to `index.html` so direct navigation and refresh work on `/`, `/mlp`, `/dl-genai`, and deep links such as `/mlp#score-summary`.
 
-Import the repository in Netlify. The included [Netlify configuration](netlify.toml) uses `npm run build` and publishes `dist`. The `.nvmrc` selects Node.js 22. You can also run the build locally and upload the `dist/` folder through Netlify's manual deployment. See [Vite's Netlify deployment guide](https://vite.dev/guide/static-deploy.html#netlify).
+1. Import this repository into Vercel as a Vite project.
+2. Use Node.js 22 or newer.
+3. Deploy and verify the routes under the generated deployment URL.
+
+### Netlify
+
+The included [netlify.toml](netlify.toml) builds with `npm run build`, publishes `dist`, and adds a `200` SPA fallback to `/index.html`. Import the repo in Netlify or upload `dist/` manually.
+
+### Dependency security note
+
+`@astryxdesign/cli` is a development-only tool. Its transitive `domutils` dependency is pinned through the `overrides` field in `package.json` to the patched `4.1.2` release so `npm audit` reports zero known vulnerabilities. After upgrading Astryx or other dependencies, re-run `npm audit`, `npm run build`, the test suite, and `npx astryx doctor --built dist` to confirm both security and CLI/Astryx behavior.
+
+## Legacy URL and permanent redirect
+
+The previous production host is **`https://mlp-scorecalc.vercel.app`** and must continue to work permanently. The preferred generalized host is **`https://iitm-project-calculator.vercel.app`**, which is served by the same Vercel project/repository.
+
+Do not enable the host redirect before the new alias is assigned and verified: sending the live legacy host to an unassigned hostname would break existing users.
+
+### Migration runbook
+
+1. Sign in to the Vercel project that serves `mlp-scorecalc.vercel.app`.
+2. Add `iitm-project-calculator.vercel.app` as a production domain/alias on that project. Do not delete the old domain or old deployment history.
+3. Deploy this build and verify on the new host:
+   - `/` shows the project home page.
+   - `/mlp` and `/dl-genai` load directly and survive a browser refresh.
+   - Existing MLP local-storage data still loads (the old MLP storage key `mlp-scorecalc-inputs-v1` is preserved).
+   - Query parameters and hash deep links such as `/mlp#score-summary` still resolve.
+4. Only after verification, add a permanent host-scoped redirect in the project's `vercel.json` (or the Vercel dashboard) so every request to the legacy host goes to `/mlp` on the new host. Matching the exact legacy hostname prevents the new host from ever redirecting back to itself. Example configuration:
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "mlp-scorecalc\\.vercel\\.app" }],
+      "destination": "https://iitm-project-calculator.vercel.app/mlp",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
+```
+
+This is the Vercel-documented pattern for redirecting a production `vercel.app` hostname. It returns a server-side permanent redirect (`308`) rather than relying on a client-side redirect. Vercel preserves query strings unless the destination replaces them, and browsers carry the original fragment across a redirect whose `Location` has no fragment; all legacy paths resolve to the new `/mlp` route so existing hash links such as `#score-summary` and query parameters continue to work. Verify both with a real request after enabling:
+
+```sh
+curl -I 'https://mlp-scorecalc.vercel.app/?ref=legacy'
+# Expect: HTTP 308 and Location: https://iitm-project-calculator.vercel.app/mlp?ref=legacy
+```
+
+> **Current repository status:** `vercel.json` contains only the SPA rewrite, not the host-scoped legacy redirect, because `iitm-project-calculator.vercel.app` has not been assigned yet and the live legacy URL must not be broken. Add the redirect block only after completing steps 1–3.
+
+## Adding a future calculator
+
+The app uses a small project registry and separate feature modules:
+
+```text
+src/
+  projects/
+    registry.ts            # project metadata, routes, storage keys
+    mlp/                   # config, types, validation, inputs, calculations, format, tests
+    dl-genai/              # config, types, validation, inputs, calculations, format, tests
+  components/
+    ui.tsx                 # shared Astryx-backed primitives
+    mlp/MlpCards.tsx       # MLP calculator cards
+    dl-genai/DlCards.tsx   # DL & GenAI calculator cards
+  pages/                   # Home, MlpPage, DlPage, NotFoundPage
+  lib/router.tsx           # lightweight client-side router + AppLink
+  App.tsx                  # Astryx Theme, LayerProvider, RouterProvider, LinkProvider, routes
+```
+
+To add another project:
+
+1. Create `src/projects/<id>/` with its own `config.ts`, `types.ts`, `validation.ts`, `inputs.ts`, `calculations.ts`, `format.ts`, and tests. Keep official maxima, deadlines, and rules in `config.ts`; do not hardcode unverified weights or thresholds.
+2. Register the project in `src/projects/registry.ts` with its `id`, `path`, display metadata, and a unique storage key.
+3. Build its Astryx cards in `src/components/<id>/` using the shared primitives in `src/components/ui.tsx`.
+4. Create a page in `src/pages/` using `useLocalStorage` and `useDocumentTitle`, then add the route in `src/App.tsx`.
+5. Add boundary, invalid-input, grading, passing, and persistence tests. Run `npm test`, `npm run build`, and `npx astryx doctor --built dist`.
+6. Update this README with the project's official sources, formulas, maxima, passing rules, and grade treatment. Avoid adding fictional or placeholder project cards; the home page should list only real calculators.
 
 ## Student-made project
 
-Made by a student, for students.
-
-MLP ScoreCalc is an independent, student-made project. It is not an official IIT Madras portal and is not affiliated with or endorsed by IIT Madras.
-
-All calculations and grade predictions are estimates for informational purposes only. Please refer to the official MLP Project guidelines for final evaluation criteria.
+Developed by Mustafa Nadim (24F3002017), an IIT Madras BS student. Source is available on [GitHub](https://github.com/24f3002017).

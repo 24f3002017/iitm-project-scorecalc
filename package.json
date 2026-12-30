@@ -14,19 +14,24 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@astryxdesign/core": "^0.7.36",
+    "@astryxdesign/theme-neutral": "^0.7.36",
+    "@stylexjs/stylex": "^0.19.2",
     "lucide-react": "^1.92.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
+    "@astryxdesign/cli": "^0.7.36",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
     "vite": "^8.4.3",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "domutils": "4.1.2"
   }
 }

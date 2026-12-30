@@ -1,7 +1,5 @@
-import { competition } from '../config/competition'
-import type { ProjectResult } from './calculations'
-import { valueOf } from './validation'
-import type { ProjectInputs, Status } from '../types'
+import type { Grade, GradeLetter } from '../config/grading'
+import type { Status } from '../types'
 
 export const statusLabels: Record<Status, string> = { met: 'Met', unmet: 'Not met', pending: 'Pending' }
 
@@ -17,29 +15,9 @@ export function kaggle(value: number | null) {
   return decimals < 3 ? value.toFixed(3) : exact
 }
 
-export const independence = 'MLP ScoreCalc is an independent, student-made project. It is not an official IIT Madras portal and is not affiliated with or endorsed by IIT Madras.'
-export const estimateDisclaimer = 'All calculations and grade predictions are estimates for informational purposes only. Please refer to the official MLP Project guidelines for final evaluation criteria.'
+export const independence = 'IITM BS Project Score Calculator is an independent, student-made project. It is not an official IIT Madras portal and is not affiliated with or endorsed by IIT Madras.'
+export const estimateDisclaimer = 'All calculations and grade predictions are estimates for informational purposes only. Refer to the official project guidelines and published results for final evaluation.'
 
-export function scoreText(result: ProjectResult, inputs: ProjectInputs) {
-  const { leaderboard, submission, notebook, milestones, viva, bonus, penalty, total, maximum, grade, eligibility } = result
-  const score = (value: number | null, max: number | null) => `${marks(value)}${max !== null ? `/${max}` : ''}`
-  return [
-    `MLP ScoreCalc · ${competition.term}`,
-    inputs.example ? 'Hypothetical example' : '',
-    `Kaggle score: ${kaggle(result.best)}`,
-    `Leaderboard: ${score(leaderboard?.marks ?? null, competition.leaderboardMax)}`,
-    `Submissions: ${score(valueOf(submission), competition.submissionMax)}`,
-    `Notebook (${inputs.notebookSource === 'actual' ? 'actual' : 'estimated'}): ${score(notebook, competition.notebookMax)}`,
-    `Milestones: ${score(milestones, competition.milestoneMax)}`,
-    `Level-2 viva (${inputs.vivaSource}): ${score(viva, competition.vivaMax)}`,
-    `Bonus: ${bonus.marks === null ? 'Pending' : marks(bonus.marks)}`,
-    `Registration penalty: ${marks(penalty)}`,
-    `Estimated total: ${total === null ? 'Incomplete' : score(total, maximum)}`,
-    `Estimated grade: ${grade ? grade.current?.letter ?? 'Below provisional D threshold' : 'Incomplete'}`,
-    `Mandatory requirements: ${eligibility.met}/${eligibility.requirements.length} met · ${statusLabels[eligibility.overall]}`,
-    ...eligibility.requirements.map(({ name, status }) => `  ${name}: ${statusLabels[status]}`),
-    '',
-    independence,
-    estimateDisclaimer,
-  ].filter((line, index) => index !== 1 || line !== '').join('\n')
+export function gradeLetter(grade: Grade | null): GradeLetter | '—' {
+  return grade ? grade.letter : '—'
 }
