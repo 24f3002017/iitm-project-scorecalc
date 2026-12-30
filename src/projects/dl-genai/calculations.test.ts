@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { gradeFor } from '../../config/grading'
 import { reverseLeaderboard } from '../../lib/leaderboard'
 import { projectResult, vivaPolicyFor } from './calculations'
+import { scoreText } from './format'
 import { dlDefaults, dlExample, restoreDlInputs } from './inputs'
 import { projectReportInput, vivaMarksInput } from './validation'
 
@@ -147,9 +148,10 @@ describe('DL & GenAI formula', () => {
 describe('DL & GenAI passing and viva policy', () => {
   it.each([
     [0, 'redo'], [14.99, 'redo'], [15, 'discretion'], [19.99, 'discretion'],
-    [20, 'discretion'], [24.99, 'discretion'], [25, 'standard'], [40, 'standard'], [null, 'pending'],
-  ] as const)('classifies viva %s as %s', (viva, level) => {
-    expect(vivaPolicyFor(viva).level).toBe(level)
+    [20, 'not-applied'], [23, 'not-applied'], [25, 'not-applied'], [40, 'not-applied'], [null, 'pending'],
+  ] as const)('classifies an officially failed viva of %s as %s', (viva, level) => {
+    expect(vivaPolicyFor(viva, true).level).toBe(level)
+    expect(vivaPolicyFor(viva, false).level).toBe('not-applied')
   })
 
   it('keeps passing independent from grade at the 50 and 40 boundaries', () => {
@@ -168,36 +170,53 @@ describe('DL & GenAI passing and viva policy', () => {
     expect(total3999.eligibility.overall).toBe('unmet')
   })
 
-  it('evaluates the standard viva minimum and instructor discretion separately', () => {
-    const viva1999 = resultWithBase(60, { viva: 19.99 })
-    expect(viva1999.eligibility.requirements.find((item) => item.key === 'viva')?.status).toBe('unmet')
-    expect(viva1999.eligibility.overall).toBe('discretion')
-    expect(viva1999.eligibility.standardPass).toBe(false)
-    expect(viva1999.eligibility.policy.level).toBe('discretion')
+  it.each([
+    [19, 'unmet'], [20, 'met'], [23, 'met'], [25, 'met'], [40, 'met'],
+  ] as const)('marks %s/40 as %s without invoking the failed-viva policy', (viva, status) => {
+    const { eligibility } = resultWithBase(60, { viva })
+    expect(eligibility.requirements).toContainEqual(expect.objectContaining({ key: 'viva', status }))
+    expect(eligibility.overall).toBe(status)
+    expect(eligibility.standardPass).toBe(status === 'met')
+    expect(eligibility.policy.level).toBe('not-applied')
+  })
 
-    const viva20 = resultWithBase(60, { viva: 20 })
-    expect(viva20.eligibility.requirements.find((item) => item.key === 'viva')?.status).toBe('met')
-    expect(viva20.eligibility.overall).toBe('discretion')
-    expect(viva20.eligibility.standardPass).toBe(true)
-    expect(viva20.eligibility.policy.level).toBe('discretion')
+  it('keeps the projected grade and copied guidance free of automatic discretion at 23/40', () => {
+    const inputs = { ...dlExample, vivaMarks: '23' }
+    const result = projectResult(inputs)
+    expect(result.grade?.current.letter).toBe('A')
+    expect(scoreText(result, inputs)).not.toContain('discretion')
+  })
 
-    const viva15 = resultWithBase(60, { viva: 15 })
-    expect(viva15.eligibility.overall).toBe('discretion')
-    expect(viva15.eligibility.policy.level).toBe('discretion')
+  it('reports policy outcomes separately from numerical marks and other project requirements', () => {
+    const failed = { vivaOfficiallyFailed: true }
+    const viva19 = resultWithBase(60, { viva: 19, overrides: failed })
+    expect(viva19.eligibility).toMatchObject({ vivaStatus: 'unmet', standardPass: false, overall: 'discretion' })
 
-    const viva1499 = resultWithBase(60, { viva: 14.99 })
-    expect(viva1499.eligibility.overall).toBe('unmet')
-    expect(viva1499.eligibility.policy.level).toBe('redo')
+    expect(resultWithBase(60, { viva: 14.99, overrides: failed }).eligibility.overall).toBe('unmet')
+    expect(resultWithBase(49, { viva: 23, overrides: failed }).eligibility.overall).toBe('unmet')
+    expect(resultWithBase(60, { viva: 23, overrides: { ...failed, registration: 'pending' } }).eligibility.overall).toBe('pending')
+  })
 
-    const viva25 = resultWithBase(60, { viva: 25 })
-    expect(viva25.eligibility.overall).toBe('met')
-    expect(viva25.eligibility.standardPass).toBe(true)
+  it.each([20, 23, 25, 40])('uses neutral course-team guidance for a reported failure at %s/40', (viva) => {
+    const inputs = marksInput({ vivaMarks: String(viva), vivaOfficiallyFailed: true })
+    const result = projectResult(inputs)
+    expect(result.eligibility).toMatchObject({ vivaStatus: 'met', standardPass: true, overall: 'pending', policy: { level: 'not-applied' } })
+    const summary = scoreText(result, inputs)
+    expect(summary).toContain('Confirm your viva outcome with the course team')
+    expect(summary).not.toContain('discretion')
+    expect(result.grade?.current.letter).toBe(gradeFor(60 + viva).current.letter)
+  })
+
+  it('restores only explicitly reported official viva failures', () => {
+    expect(restoreDlInputs({ vivaMarks: '19' }).vivaOfficiallyFailed).toBe(false)
+    expect(restoreDlInputs({ vivaOfficiallyFailed: 'true' }).vivaOfficiallyFailed).toBe(false)
+    expect(restoreDlInputs({ vivaOfficiallyFailed: true }).vivaOfficiallyFailed).toBe(true)
   })
 
   it('requires all other official checklist items to be met', () => {
     expect(projectResult(dlExample).eligibility.overall).toBe('met')
     expect(projectResult({ ...dlExample, registration: 'pending' }).eligibility.overall).toBe('pending')
-    expect(projectResult({ ...dlExample, vivaMarks: '18', registration: 'pending' }).eligibility.overall).toBe('pending')
+    expect(projectResult({ ...dlExample, vivaMarks: '18', registration: 'pending' }).eligibility.overall).toBe('unmet')
     expect(projectResult({ ...dlExample, cutoffConfirmed: 'unmet' }).eligibility.overall).toBe('unmet')
     expect(projectResult({ ...dlExample, milestonesEligibility: 'unmet' }).eligibility.overall).toBe('unmet')
     expect(projectResult({ ...dlExample, levelOne: 'unmet' }).eligibility.overall).toBe('unmet')
@@ -206,7 +225,7 @@ describe('DL & GenAI passing and viva policy', () => {
   it('returns incomplete results when required marks are missing', () => {
     expect(projectResult(dlDefaults)).toMatchObject({ base: null, finalScore: null, grade: null, eligibility: { overall: 'pending' } })
     expect(projectResult(marksInput({ vivaMarks: '' })).eligibility.overall).toBe('pending')
-    expect(projectResult(marksInput({ vivaMarks: '' })).eligibility.policy.level).toBe('pending')
+    expect(projectResult(marksInput({ vivaMarks: '', vivaOfficiallyFailed: true })).eligibility.policy.level).toBe('pending')
   })
 
   it('uses the confirmed shared grade boundaries', () => {

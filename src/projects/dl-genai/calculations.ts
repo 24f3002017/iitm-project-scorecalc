@@ -12,40 +12,45 @@ export interface VivaPolicy {
   description: string
 }
 
-export function vivaPolicyFor(viva: number | null): VivaPolicy {
+export function vivaPolicyFor(viva: number | null, officiallyFailed: boolean): VivaPolicy {
+  if (!officiallyFailed) {
+    return {
+      level: 'not-applied',
+      title: 'No official viva failure reported',
+      description: 'The calculator checks the numerical viva minimum separately. Marks alone do not trigger the failed-viva policy.',
+    }
+  }
   if (viva === null) {
     return {
       level: 'pending',
       title: 'Viva policy pending',
-      description: `Enter Level-2 viva marks to check the ${d.vivaDiscretionFloor}/40 and ${d.vivaDiscretionBelow}/40 policy thresholds.`,
+      description: 'Enter your official Level-2 viva marks to check which rule applies.',
     }
   }
   if (viva < d.vivaDiscretionFloor) {
     return {
       level: 'redo',
-      title: 'Below 15/40: U grade and redo',
-      description: `The Viva Policy specifies a U grade and project redo with full fee for a Level-2 viva below ${d.vivaDiscretionFloor}/40.`,
+      title: 'U grade under the failed-viva policy',
+      description: `The policy specifies a U grade and project redo with full fee for an officially failed Level-2 viva below ${d.vivaDiscretionFloor}/${d.vivaMax}.`,
     }
   }
-  if (viva < d.vivaDiscretionBelow) {
+  if (viva < d.vivaMinimum) {
     return {
       level: 'discretion',
-      title: viva < d.vivaMinimum ? '15 to below 25/40: instructor discretion' : '20 to below 25/40: instructor discretion',
-      description: viva < d.vivaMinimum
-        ? `The standard viva minimum is ${d.vivaMinimum}/40. The Viva Policy allows a 15 to below 25 score to be passed with a D/E grade at the instructor’s discretion.`
-        : `The standard ${d.vivaMinimum}/40 minimum is met, but scores below ${d.vivaDiscretionBelow}/40 fall in the Viva Policy’s 15 to below 25 instructor-discretion band; the final grade may be limited to D/E.`,
+      title: 'Official viva failure: instructor discretion',
+      description: `For an officially failed Level-2 viva from ${d.vivaDiscretionFloor} to below ${d.vivaMinimum}/${d.vivaMax}, an instructor may award a D or E. The projected grade still reflects the calculated marks.`,
     }
   }
   return {
-    level: 'standard',
-    title: '25/40 or higher: standard policy',
-    description: `Above the Viva Policy’s 15 to below 25 instructor-discretion band. The standard passing criteria still require at least ${d.vivaMinimum}/40 in the viva and ${d.passingMinimum}/100 overall.`,
+    level: 'not-applied',
+    title: 'Confirm your viva outcome with the course team',
+    description: `Your marks meet the numerical minimum of ${d.vivaMinimum}/${d.vivaMax}, but you reported an official viva failure. Ask the course team to confirm your outcome.`,
   }
 }
 
 export function dlPassingEligibility(inputs: DlInputs, finalScore: number | null, viva: number | null, cutoffReached: boolean | null) {
   const totalStatus: Status = finalScore === null ? 'pending' : atLeast(finalScore, d.passingMinimum) ? 'met' : 'unmet'
-  const vivaStatus: Status = viva === null ? 'pending' : atLeast(viva, d.vivaMinimum) ? 'met' : 'unmet'
+  const vivaStatus: Status = viva === null ? 'pending' : viva >= d.vivaMinimum ? 'met' : 'unmet'
   const cutoffStatus: Status = cutoffReached === false || inputs.cutoffConfirmed === 'unmet'
     ? 'unmet' : cutoffReached === null ? 'pending' : inputs.cutoffConfirmed
   const requirements = [
@@ -54,19 +59,21 @@ export function dlPassingEligibility(inputs: DlInputs, finalScore: number | null
     { key: 'milestones', name: `At least ${d.milestoneMinimum} of ${d.milestoneTotal} milestones submitted`, status: inputs.milestonesEligibility },
     { key: 'levelOne', name: 'Level-1 viva cleared', status: inputs.levelOne },
     { key: 'total', name: `Final score at least ${d.passingMinimum}/100`, status: totalStatus },
-    { key: 'viva', name: `Level-2 viva at least ${d.vivaMinimum}/40`, status: vivaStatus },
+    { key: 'viva', name: `Level-2 viva at least ${d.vivaMinimum}/${d.vivaMax}`, status: vivaStatus },
   ] as const
   const met = requirements.filter(({ status }) => status === 'met').length
   const pending = requirements.some(({ status }) => status === 'pending')
-  const hardUnmet = inputs.registration === 'unmet' || cutoffStatus === 'unmet' || inputs.milestonesEligibility === 'unmet'
-    || inputs.levelOne === 'unmet' || totalStatus === 'unmet' || (viva !== null && viva < d.vivaDiscretionFloor)
-  const policy = vivaPolicyFor(viva)
-  const overall: DlPassStatus = hardUnmet ? 'unmet'
-    : pending || policy.level === 'pending' ? 'pending'
-      : policy.level === 'discretion' ? 'discretion'
-        : 'met'
-  const standardPass = pending ? null : requirements.every(({ status }) => status === 'met')
-  return { requirements, met, overall, policy, standardPass }
+  const otherRequirementUnmet = requirements.some(({ key, status }) => key !== 'viva' && status === 'unmet')
+  const standardUnmet = otherRequirementUnmet || vivaStatus === 'unmet'
+  const standardPass = standardUnmet ? false : pending ? null : true
+  const policy = vivaPolicyFor(viva, inputs.vivaOfficiallyFailed)
+  let overall: DlPassStatus = standardUnmet ? 'unmet' : pending ? 'pending' : 'met'
+  if (inputs.vivaOfficiallyFailed) {
+    if (otherRequirementUnmet || policy.level === 'redo') overall = 'unmet'
+    else if (pending || policy.level !== 'discretion') overall = 'pending'
+    else overall = 'discretion'
+  }
+  return { requirements, met, overall, policy, standardPass, vivaStatus }
 }
 
 export function projectResult(inputs: DlInputs) {

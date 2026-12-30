@@ -7,7 +7,7 @@ import type { DlInputs } from './types'
 export const dlDefaults: DlInputs = {
   ...leaderboardDefaults,
   notebookMarks: '', projectReportMarks: '', reportSubmitted: '',
-  vivaMarks: '', milestoneMarks: '', deploymentBonus: false,
+  vivaMarks: '', vivaOfficiallyFailed: false, milestoneMarks: '', deploymentBonus: false,
   registration: 'pending', cutoffConfirmed: 'pending', milestonesEligibility: 'pending', levelOne: 'pending',
   example: false,
 }
@@ -49,6 +49,7 @@ export function restoreDlInputs(stored: unknown): DlInputs {
     if (legacyMarks === dlConfig.reportSubmissionMax) clean.reportSubmitted = 'yes'
   }
   clean.deploymentBonus = data.deploymentBonus === true
+  clean.vivaOfficiallyFailed = data.vivaOfficiallyFailed === true
   clean.example = data.example === true
   return clean
 }

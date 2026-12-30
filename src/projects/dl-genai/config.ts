@@ -16,7 +16,6 @@ export const dlConfig = {
   passingMinimum: 50,
   vivaMinimum: 20,
   vivaDiscretionFloor: 15,
-  vivaDiscretionBelow: 25,
   milestoneMinimum: 2,
   milestoneTotal: 5,
   registrationFormDeadline: 'October 20, 2026',

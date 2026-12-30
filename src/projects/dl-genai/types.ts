@@ -8,6 +8,7 @@ export interface DlInputs extends LeaderboardInputs {
   projectReportMarks: string
   reportSubmitted: ReportSubmission
   vivaMarks: string
+  vivaOfficiallyFailed: boolean
   milestoneMarks: string
   deploymentBonus: boolean
   registration: Status
@@ -19,4 +20,4 @@ export interface DlInputs extends LeaderboardInputs {
 
 export type UpdateDlInput = <K extends keyof DlInputs>(key: K, value: DlInputs[K]) => void
 export type DlPassStatus = Status | 'discretion'
-export type VivaPolicyLevel = 'pending' | 'redo' | 'discretion' | 'standard'
+export type VivaPolicyLevel = 'pending' | 'redo' | 'discretion' | 'not-applied'

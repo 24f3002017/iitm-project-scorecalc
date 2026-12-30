@@ -99,7 +99,7 @@ export function DlPage() {
         <VStack gap={4} width="100%">
           <DlSummaryCard result={result} inputs={inputs} onCopy={copySummary} onPrint={() => window.print()} />
           <DlEligibilityCard {...calculatorProps} />
-          <DlVivaPolicyCard result={result} />
+          <DlVivaPolicyCard {...calculatorProps} />
         </VStack>
       </ResponsiveGrid>
 

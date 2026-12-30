@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import {
-  BookOpen, BrainCircuit, CheckCircle2, Clipboard, Clock3, FileText, FlaskConical, Gauge, Mic, Printer, Rocket, RotateCcw, Scale,
-  ShieldCheck, Target, TriangleAlert,
+  BookOpen, BrainCircuit, Clipboard, FileText, FlaskConical, Gauge, Mic, Printer, Rocket, RotateCcw, Scale,
+  ShieldCheck, Target,
 } from 'lucide-react'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
@@ -156,17 +156,19 @@ export function DlReportCard({ inputs, update, result }: CalculatorProps) {
 }
 
 export function DlVivaCard({ inputs, update, result }: CalculatorProps) {
-  const policy = result.eligibility.policy
-  const notice = policy.level === 'redo'
-    ? <Banner status="error" title={policy.title} description={policy.description} />
-    : policy.level === 'discretion'
-      ? <Banner status="warning" title={policy.title} description={policy.description} />
-      : <Text type="supporting">{policy.description}</Text>
+  const { vivaStatus } = result.eligibility
+  const minimum = `The numerical viva minimum is ${d.vivaMinimum}/${d.vivaMax}.`
+  const belowMinimum = result.viva !== null && result.viva >= d.vivaDiscretionFloor
+    ? `${minimum} For an official failure from ${d.vivaDiscretionFloor} to below ${d.vivaMinimum}/${d.vivaMax}, an instructor may award a D or E.`
+    : minimum
+  const notice = vivaStatus === 'unmet'
+    ? <Banner status="warning" title="Numerical viva minimum not met" description={belowMinimum} />
+    : <Text type="supporting">{vivaStatus === 'met' ? 'Numerical viva minimum met. Project passing is checked separately.' : minimum}</Text>
   return (
     <MarkSliderCard
       id="viva"
       title="Level-2 viva"
-      description="Enter your Level-2 viva marks. The published mark maximum is 40."
+      description={`Enter your Level-2 viva marks out of ${d.vivaMax}.`}
       icon={Mic}
       name="Level-2 viva marks"
       maximum={d.vivaMax}
@@ -318,14 +320,14 @@ const requirementInputKeys: Record<string, UserRequirementKey | undefined> = {
 }
 
 export function DlEligibilityCard({ inputs, update, result }: CalculatorProps) {
-  const { requirements, met, overall, standardPass, policy } = result.eligibility
+  const { requirements, met, overall, standardPass } = result.eligibility
   const descriptions: Record<string, string> = {
     registration: 'Confirm registration by your term’s published deadline.',
     cutoff: 'The score must reach the cutoff you entered above. Confirm that you achieved it with a trained model by your term’s deadline.',
     milestones: `At least ${d.milestoneMinimum} of ${d.milestoneTotal} milestones submitted. Confirm this against your own project records.`,
     levelOne: 'Level-1 viva with 7 checkpoints cleared.',
     total: `Final score of at least ${d.passingMinimum}/100. This is computed from the marks entered above.`,
-    viva: `Level-2 viva of at least ${d.vivaMinimum}/40. This is computed from the viva marks entered above.`,
+    viva: 'This numerical requirement is computed from the marks entered above. Any official viva failure is assessed separately.',
   }
   return (
     <SectionCard
@@ -341,13 +343,6 @@ export function DlEligibilityCard({ inputs, update, result }: CalculatorProps) {
           {standardPass === null ? 'Standard pass status pending' : standardPass ? 'Meets all standard criteria' : 'Does not meet all standard criteria'}
         </Text>
       </HStack>
-      {policy.level === 'discretion' && (
-        <Banner
-          status="warning"
-          title="Viva Policy instructor-discretion band"
-          description="The Viva Policy allows the project to be passed with a D/E grade at instructor discretion for this viva result. Standard passing criteria are still shown separately."
-        />
-      )}
       <VStack gap={3} width="100%">
         {requirements.map(({ key, name, status }, index) => {
           const inputKey = requirementInputKeys[key]
@@ -384,38 +379,28 @@ export function DlEligibilityCard({ inputs, update, result }: CalculatorProps) {
   )
 }
 
-export function DlVivaPolicyCard({ result }: { result: DlResult }) {
+export function DlVivaPolicyCard({ inputs, update, result }: CalculatorProps) {
   const { policy } = result.eligibility
-  const badgeStatus = policy.level === 'redo' ? 'unmet' : policy.level === 'discretion' ? 'discretion' : policy.level === 'standard' ? 'met' : 'pending'
-  const badgeLabel = policy.level === 'redo' ? 'U grade and redo' : policy.level === 'discretion' ? 'Instructor discretion' : policy.level === 'standard' ? 'Standard policy' : 'Pending'
+  const warning = policy.level === 'redo' ? 'error' : policy.level === 'discretion' ? 'warning' : null
   return (
     <SectionCard
       id="viva-policy"
       title="Viva Policy check"
-      description="DLGenAI Viva Policy effective September 2026 onwards."
+      description="Separate policy for officially failed Level-2 vivas, effective September 2026 onwards."
       icon={Scale}
-      aside={<StatusBadge status={badgeStatus} label={badgeLabel} />}
     >
-      {policy.level === 'redo'
-        ? <Banner status="error" title={policy.title} description={policy.description} />
-        : policy.level === 'discretion'
-          ? <Banner status="warning" title={policy.title} description={policy.description} />
-          : <VStack gap={1.5} width="100%">
-              <HStack gap={2} align="center">
-                <Icon icon={policy.level === 'standard' ? CheckCircle2 : Clock3} size="md" color={policy.level === 'standard' ? 'success' : 'warning'} />
-                <Text weight="semibold">{policy.title}</Text>
-              </HStack>
-              <Text type="supporting">{policy.description}</Text>
-            </VStack>}
-      <VStack gap={2} width="100%">
-        <Text type="supporting">Level-2 viva below {d.vivaDiscretionFloor}/40: U grade and redo with full fee.</Text>
-        <Text type="supporting">Level-2 viva {d.vivaDiscretionFloor} to below {d.vivaDiscretionBelow}/40: the project may be passed with a D or E grade at the instructor’s discretion.</Text>
-        <Text type="supporting">Standard passing still requires a final score of at least {d.passingMinimum}/100 and a Level-2 viva of at least {d.vivaMinimum}/40.</Text>
-        <HStack gap={2} align="center" wrap="wrap">
-          <Icon icon={TriangleAlert} size="sm" color="warning" />
-          <Text type="supporting">This tool records the policy rules for planning and does not make the official decision.</Text>
-        </HStack>
-      </VStack>
+      <CheckboxInput
+        label="My Level-2 viva was officially classified as failed"
+        description="Check this only if your official viva result says you failed."
+        value={inputs.vivaOfficiallyFailed}
+        onChange={(checked) => update('vivaOfficiallyFailed', checked)}
+      />
+      {warning
+        ? <Banner status={warning} title={policy.title} description={policy.description} />
+        : <VStack gap={1.5} width="100%">
+            <Text weight="semibold">{policy.title}</Text>
+            <Text type="supporting">{policy.description}</Text>
+          </VStack>}
     </SectionCard>
   )
 }
@@ -467,8 +452,8 @@ const methods = [
     id: 'policy',
     title: 'Viva Policy (September 2026 onwards)',
     source: 'DLGenAI Viva Policy',
-    official: `A Level-2 viva below ${d.vivaDiscretionFloor}/40 receives a U grade and redo. A viva from ${d.vivaDiscretionFloor} to below ${d.vivaDiscretionBelow}/40 may be passed with a D/E grade at instructor discretion.`,
-    detail: 'The policy status is displayed independently for every viva mark. It does not override the standard passing checklist display, and official decisions remain with IIT Madras.',
+    official: `For an officially failed Level-2 viva, marks below ${d.vivaDiscretionFloor}/${d.vivaMax} result in a U grade under the failed-viva policy. From ${d.vivaDiscretionFloor} to below ${d.vivaMinimum}/${d.vivaMax}, an instructor may award a D or E.`,
+    detail: `Marks from ${d.vivaMinimum} to ${d.vivaMax}/${d.vivaMax} meet the standard numerical viva requirement. If you report an official failure in that range, confirm the outcome with the course team. The projected grade still uses the total score.`,
   },
   {
     id: 'deadlines',
