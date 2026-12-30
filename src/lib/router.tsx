@@ -7,7 +7,7 @@ type RouterValue = LocationState & { navigate: (to: string) => void }
 
 const RouterContext = createContext<RouterValue | null>(null)
 
-export function normalizePath(path: string) {
+function normalizePath(path: string) {
   if (!path || path === '/') return '/'
   const trimmed = path.replace(/\/+$/, '')
   return trimmed || '/'

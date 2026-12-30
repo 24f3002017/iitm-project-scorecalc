@@ -7,11 +7,10 @@ export const passingGrades = [
   { letter: 'E', threshold: 40 },
 ] as const
 
-export const failGrade = { letter: 'U', threshold: 0 } as const
+const failGrade = { letter: 'U', threshold: 0 } as const
 
-export type PassingGrade = (typeof passingGrades)[number]
+type PassingGrade = (typeof passingGrades)[number]
 export type Grade = PassingGrade | typeof failGrade
-export type GradeLetter = Grade['letter']
 
 export function atLeast(value: number, threshold: number) {
   // Allow for arithmetic noise from combining unrounded marking components.

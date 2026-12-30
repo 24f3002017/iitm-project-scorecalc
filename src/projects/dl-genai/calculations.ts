@@ -6,7 +6,7 @@ import { dlConfig as d } from './config'
 import type { DlInputs, DlPassStatus, VivaPolicyLevel } from './types'
 import { milestoneMarksInput, notebookMarksInput, projectReportInput, reportSubmissionMarks, vivaMarksInput } from './validation'
 
-export interface VivaPolicy {
+interface VivaPolicy {
   level: VivaPolicyLevel
   title: string
   description: string
@@ -48,7 +48,7 @@ export function vivaPolicyFor(viva: number | null, officiallyFailed: boolean): V
   }
 }
 
-export function dlPassingEligibility(inputs: DlInputs, finalScore: number | null, viva: number | null, cutoffReached: boolean | null) {
+function dlPassingEligibility(inputs: DlInputs, finalScore: number | null, viva: number | null, cutoffReached: boolean | null) {
   const totalStatus: Status = finalScore === null ? 'pending' : atLeast(finalScore, d.passingMinimum) ? 'met' : 'unmet'
   const vivaStatus: Status = viva === null ? 'pending' : viva >= d.vivaMinimum ? 'met' : 'unmet'
   const cutoffStatus: Status = cutoffReached === false || inputs.cutoffConfirmed === 'unmet'

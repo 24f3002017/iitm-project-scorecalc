@@ -14,7 +14,7 @@ import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { VStack } from '@astryxdesign/core/VStack'
 import type { Status, Validation } from '../types'
 
-export type BadgeStatus = Status | 'discretion'
+type BadgeStatus = Status | 'discretion'
 
 const statusConfig: Record<BadgeStatus, { variant: 'success' | 'error' | 'warning'; icon: LucideIcon; label: string }> = {
   met: { variant: 'success', icon: Check, label: 'Met' },
@@ -72,7 +72,7 @@ export function SectionCard({ id, title, description, icon: IconComponent, aside
   )
 }
 
-export function NumberField({ label, raw, onChange, validation, description, placeholder, inputMode = 'decimal', isOptional, isReadOnly, status }: {
+export function NumberField({ label, raw, onChange, validation, description, placeholder, inputMode = 'decimal', isOptional, status }: {
   label: string
   raw: string
   onChange: (value: string) => void
@@ -81,7 +81,6 @@ export function NumberField({ label, raw, onChange, validation, description, pla
   placeholder?: string
   inputMode?: 'decimal' | 'numeric' | 'text'
   isOptional?: boolean
-  isReadOnly?: boolean
   status?: { type: 'error' | 'warning' | 'success'; message?: string }
 }) {
   const errorStatus = validation?.kind === 'invalid' ? { type: 'error' as const, message: validation.message } : undefined
@@ -95,7 +94,6 @@ export function NumberField({ label, raw, onChange, validation, description, pla
       placeholder={placeholder}
       inputMode={inputMode}
       isOptional={isOptional}
-      isReadOnly={isReadOnly}
       status={resolvedStatus}
       width="100%"
       autoComplete="off"

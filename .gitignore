@@ -2,6 +2,8 @@
 node_modules/
 dist/
 coverage/
+test-results/
+playwright-report/
 .vite/
 .cache/
 *.tsbuildinfo
@@ -9,7 +11,10 @@ coverage/
 # Local configuration and credentials
 .env
 .env.*
+.envrc
 *.local
+.vercel/
+.netlify/
 .npmrc
 .netrc
 .git-credentials
@@ -48,6 +53,8 @@ temp/
 *.swp
 *.log
 .DS_Store
+.AppleDouble/
+._*
 Thumbs.db
 
 # Review screenshots (kept locally, not committed)

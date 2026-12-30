@@ -1,6 +1,6 @@
-export type ProjectId = 'mlp' | 'dl-genai'
+type ProjectId = 'mlp' | 'dl-genai'
 
-export interface ProjectDefinition {
+interface ProjectDefinition {
   id: ProjectId
   path: `/${ProjectId}`
   name: string
@@ -27,11 +27,6 @@ export const projects: readonly ProjectDefinition[] = [
     storageKey: 'iitm-project-calculator-dl-genai-inputs-v1',
   },
 ] as const
-
-export function projectForPath(pathname: string) {
-  const normalized = pathname.replace(/\/+$/, '') || '/'
-  return projects.find((project) => project.path === normalized) ?? null
-}
 
 export function projectById(id: ProjectId) {
   return projects.find((project) => project.id === id)!

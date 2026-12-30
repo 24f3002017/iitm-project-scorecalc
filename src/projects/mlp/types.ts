@@ -2,8 +2,8 @@ import type { competition } from './config'
 import type { MarkSource, Status } from '../../types'
 import type { LeaderboardInputs } from '../../lib/leaderboard'
 
-export type TheoryTerm = keyof typeof competition.theoryTerms | 'other'
-export type VivaBatch = 'unknown' | 'batch1' | 'batch2'
+type TheoryTerm = keyof typeof competition.theoryTerms | 'other'
+type VivaBatch = 'unknown' | 'batch1' | 'batch2'
 
 export interface MlpInputs extends LeaderboardInputs {
   submissions: string
