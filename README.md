@@ -155,52 +155,14 @@ The included [netlify.toml](netlify.toml) builds with `npm run build`, publishes
 
 ## Legacy URL and permanent redirect
 
-The current production host is **`https://mlp-scorecalc.vercel.app`** and must continue to work permanently. The intended new host is **`https://iitm-project-calculator.vercel.app`**.
-
-Do not enable the host redirect before the new alias is assigned and verified: sending the live legacy host to an unassigned hostname would break existing users.
-
-### Migration runbook
-
-1. Sign in to the Vercel project that serves `mlp-scorecalc.vercel.app`.
-2. Add `iitm-project-calculator.vercel.app` as a production domain/alias on that project. Do not delete the old domain or old deployment history.
-3. Deploy this build and verify on the new host:
-   - `/` shows the project home page.
-   - `/mlp` and `/dl-genai` load directly and survive a browser refresh.
-   - MLP data migrated on the same origin still loads under `mlp-scorecalc-inputs-v1`. Local storage does not transfer between hostnames.
-   - Query parameters and hash deep links such as `/mlp#score-summary` still resolve.
-4. Only after verification, add a permanent host-scoped redirect in the project's `vercel.json` (or the Vercel dashboard) so every request to the legacy host goes to `/mlp` on the new host. Matching the exact legacy hostname prevents the new host from ever redirecting back to itself. Example configuration:
-
-```json
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "vite",
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist",
-  "redirects": [
-    {
-      "source": "/:path*",
-      "has": [{ "type": "host", "value": "mlp-scorecalc\\.vercel\\.app" }],
-      "destination": "https://iitm-project-calculator.vercel.app/mlp",
-      "permanent": true
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
-  ]
-}
-```
-
-This is the Vercel-documented pattern for redirecting a production `vercel.app` hostname. It returns a server-side permanent redirect (`308`) rather than relying on a client-side redirect. Vercel preserves query strings unless the destination replaces them, and browsers carry the original fragment across a redirect whose `Location` has no fragment; all legacy paths resolve to the new `/mlp` route so existing hash links such as `#score-summary` and query parameters continue to work. Verify both with a real request after enabling:
+Keep both hostnames attached to the same Vercel project. [vercel.json](vercel.json) redirects requests to the old pinned URL, **`https://mlp-scorecalc.vercel.app`**, to **`https://iitm-project-calculator.vercel.app/mlp`** with a permanent HTTP 308. The rule matches only the legacy hostname and is included in GitHub-triggered deployments. Vercel forwards query parameters, and browsers carry fragments such as `#score-summary` to the new page. Browser local storage is per hostname, so saved scores and theme preferences do not transfer.
 
 ```sh
 curl -I 'https://mlp-scorecalc.vercel.app/?ref=legacy'
 # Expect: HTTP 308 and Location: https://iitm-project-calculator.vercel.app/mlp?ref=legacy
 ```
 
-> **Current repository status:** `vercel.json` contains only the SPA rewrite, not the host-scoped legacy redirect, because `iitm-project-calculator.vercel.app` has not been assigned yet and the live legacy URL must not be broken. Add the redirect block only after completing steps 1–3.
+If a Vercel rollback is needed, select a deployment that still serves `/mlp` on the new hostname. Browsers may already have cached the permanent redirect.
 
 ## Adding a future calculator
 

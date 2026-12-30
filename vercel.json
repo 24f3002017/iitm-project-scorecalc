@@ -3,6 +3,14 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "mlp-scorecalc\\.vercel\\.app" }],
+      "destination": "https://iitm-project-calculator.vercel.app/mlp",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",
