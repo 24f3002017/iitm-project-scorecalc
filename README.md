@@ -30,6 +30,8 @@ Calculations run on the device, and inputs are saved in browser local storage. T
 Use Node.js 22.12 or later (the repo includes `.nvmrc` with Node 22).
 
 ```sh
+git clone https://github.com/24f3002017/iitm-project-scorecalc.git iitm-projects-calculator
+cd iitm-projects-calculator
 npm install
 npm run dev
 ```
@@ -139,9 +141,9 @@ Sources used while implementing: the supplied official DL & GenAI guidelines PDF
 
 The included [vercel.json](vercel.json) builds with `npm run build`, publishes `dist`, and rewrites all routes to `index.html` so direct navigation and refresh work on the calculator and legal pages, including deep links such as `/mlp#score-summary`.
 
-1. Import this repository into Vercel as a Vite project.
-2. Use Node.js 22 or newer.
-3. Deploy and verify the routes under the generated deployment URL.
+Production uses the existing `mustafa-995c/mlp-scorecalc` Vercel project, linked to [`24f3002017/iitm-project-scorecalc`](https://github.com/24f3002017/iitm-project-scorecalc) with `main` as the production branch. The production address is [iitm-project-calculator.vercel.app](https://iitm-project-calculator.vercel.app).
+
+Verify changes on a preview before publishing to production. Check `/`, `/mlp`, `/dl-genai`, `/privacy`, and `/terms` by direct navigation and refresh.
 
 ### Netlify
 
@@ -230,4 +232,4 @@ To add another project:
 
 ## Student-made project
 
-Developed by Mustafa Nadim (24F3002017), an IIT Madras BS student. Source is available on [GitHub](https://github.com/24f3002017).
+Developed by Mustafa Nadim (24F3002017), an IIT Madras BS student. Source is available on [GitHub](https://github.com/24f3002017/iitm-project-scorecalc).

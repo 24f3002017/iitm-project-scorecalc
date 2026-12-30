@@ -1,8 +1,13 @@
 {
-  "name": "mlp-scorecalc",
+  "name": "iitm-project-scorecalc",
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/24f3002017/iitm-project-scorecalc.git"
+  },
+  "homepage": "https://iitm-project-calculator.vercel.app",
   "engines": {
     "node": ">=22.12.0"
   },
