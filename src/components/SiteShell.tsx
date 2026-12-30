@@ -27,6 +27,7 @@ export function SiteShell({ theme, toggleTheme, children }: { theme: 'light' | '
   return (
     <>
       <AppShell
+        className="site-shell"
         height="auto"
         contentPadding={4}
         topNav={(
@@ -35,7 +36,7 @@ export function SiteShell({ theme, toggleTheme, children }: { theme: 'light' | '
             className="app-no-print"
             heading={(
               <TopNavHeading
-                logo={<Icon icon={Calculator} size="md" />}
+                logo={<Icon icon={Calculator} size="md" color="accent" />}
                 superheading="IITM BS"
                 heading="Project Score Calculator"
                 headingHref="/"
@@ -106,9 +107,7 @@ export function SiteShell({ theme, toggleTheme, children }: { theme: 'light' | '
           <Text>
             IITM BS Project Score Calculator is a student-made tool for estimating marks and checking published passing rules for IIT Madras BS project courses.
           </Text>
-          <Text>
-            The MLP calculator preserves the existing score model and adds the confirmed E and U grade boundaries. The DL &amp; GenAI calculator follows the T3 2026 grading formula, the final-score cap, and the Viva Policy thresholds.
-          </Text>
+          <Text>Use the Kaggle scores published for your competition. Each calculator includes its scoring methodology and the dates for any historical rules it references.</Text>
           <Text type="supporting">
             Developed by Mustafa Nadim (24F3002017), IIT Madras BS student. <Link href="https://github.com/24f3002017" isExternalLink>GitHub profile</Link>
           </Text>

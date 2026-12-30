@@ -11,6 +11,7 @@ import { Divider } from '@astryxdesign/core/Divider'
 import { HStack } from '@astryxdesign/core/HStack'
 import { Icon } from '@astryxdesign/core/Icon'
 import { ProgressBar } from '@astryxdesign/core/ProgressBar'
+import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList'
 import { Selector } from '@astryxdesign/core/Selector'
 import { Slider } from '@astryxdesign/core/Slider'
 import { Text } from '@astryxdesign/core/Text'
@@ -23,10 +24,11 @@ import { dlConfig as d } from '../../projects/dl-genai/config'
 import { dlPassLabels } from '../../projects/dl-genai/format'
 import type { DlInputs, UpdateDlInput } from '../../projects/dl-genai/types'
 import {
-  kaggleMarksInput, milestoneMarksInput, notebookMarksInput, projectReportInput, reportSubmissionInput, vivaMarksInput,
+  milestoneMarksInput, notebookMarksInput, projectReportInput, vivaMarksInput,
 } from '../../projects/dl-genai/validation'
 import type { Status, Validation } from '../../types'
 import { BreakdownRow, NumberField, ResponsiveGrid, SectionCard, StatusBadge } from '../ui'
+import { LeaderboardCard } from '../LeaderboardCard'
 
 interface CalculatorProps {
   inputs: DlInputs
@@ -90,18 +92,14 @@ function MarkSliderCard({
 
 export function DlKaggleCard({ inputs, update, result }: CalculatorProps) {
   return (
-    <MarkSliderCard
+    <LeaderboardCard
       id="kaggle"
-      title="Kaggle performance"
-      description="Enter your Kaggle component marks. The published mark maximum is 30."
-      icon={Gauge}
-      name="Kaggle performance marks"
-      maximum={d.kaggleMax}
-      raw={inputs.kaggleMarks}
-      validation={kaggleMarksInput(inputs.kaggleMarks)}
-      onRawChange={(value) => update('kaggleMarks', value)}
-      aside={<Text type="label" color="accent" hasTabularNumbers>{marks(result.kaggle)} / {d.kaggleMax}</Text>}
-      notice={<Text type="supporting">The Kaggle cutoff of {d.kaggleCutoff} is checked separately in the passing checklist.</Text>}
+      title="Kaggle leaderboard calculator"
+      inputs={inputs}
+      result={result}
+      update={update}
+      cutoffMet={result.cutoffReached}
+      cutoffRule="DL & GenAI requires reaching the cutoff with a trained model. Confirm the trained-model requirement in the checklist."
     />
   )
 }
@@ -124,15 +122,13 @@ export function DlNotebookCard({ inputs, update, result }: CalculatorProps) {
 }
 
 export function DlReportCard({ inputs, update, result }: CalculatorProps) {
-  const report = result.reportValidation
-  const combined = valueOf(report)?.total ?? null
+  const { reportTotal, reportSubmission } = result
   return (
     <SectionCard
       id="report"
       title="Report marks"
-      description="Enter the project report mark out of 10 and the report submission mark out of 5."
+      description="Enter your report evaluation marks and confirm whether you submitted it."
       icon={FileText}
-      aside={<Text type="label" color="accent" hasTabularNumbers>{marks(combined)} / {d.reportMax}</Text>}
     >
       <ResponsiveGrid minWidth={190} maxColumns={2} breakpoint={560} gap={3}>
         <NumberField
@@ -142,18 +138,19 @@ export function DlReportCard({ inputs, update, result }: CalculatorProps) {
           validation={projectReportInput(inputs.projectReportMarks)}
           description={`Out of ${d.projectReportMax}`}
         />
-        <NumberField
-          label="Report submission marks"
-          raw={inputs.reportSubmissionMarks}
-          onChange={(value) => update('reportSubmissionMarks', value)}
-          validation={reportSubmissionInput(inputs.reportSubmissionMarks)}
-          description={`Out of ${d.reportSubmissionMax}`}
-        />
+        <RadioList
+          label="Did you submit your project report?"
+          value={inputs.reportSubmitted}
+          onChange={(value: string | null) => update('reportSubmitted', value === 'yes' || value === 'no' ? value : '')}
+          orientation="horizontal"
+          isClearable
+          description={reportSubmission === null ? 'Pending: select Yes or No.' : `Awarded ${marks(reportSubmission)} / ${d.reportSubmissionMax} marks`}
+        >
+          <RadioListItem label="Yes" value="yes" />
+          <RadioListItem label="No" value="no" />
+        </RadioList>
       </ResponsiveGrid>
-      <VStack gap={1.5} width="100%">
-        <BreakdownRow label="Report total" value={`${marks(combined)} / ${d.reportMax}`} strong />
-        <Text type="supporting">{d.reportGuidance}</Text>
-      </VStack>
+      <BreakdownRow label="Report total" value={`${marks(reportTotal)} / ${d.reportMax}`} strong />
     </SectionCard>
   )
 }
@@ -240,7 +237,7 @@ export function DlSummaryCard({ result, inputs, onCopy, onPrint }: {
     { label: 'Kaggle performance', value: marks(kaggle), max: d.kaggleMax },
     { label: 'Notebook and code quality', value: marks(notebook), max: d.notebookMax },
     { label: 'Project report', value: marks(projectReport), max: d.projectReportMax },
-    { label: 'Report submission', value: marks(reportSubmission), max: d.reportSubmissionMax },
+    { label: 'Report submission', value: reportSubmission === null ? 'Pending' : marks(reportSubmission), max: reportSubmission === null ? null : d.reportSubmissionMax },
     { label: 'Level-2 viva', value: marks(viva), max: d.vivaMax },
     { label: 'Milestones', value: marks(milestones), max: d.milestoneMax },
   ]
@@ -256,13 +253,13 @@ export function DlSummaryCard({ result, inputs, onCopy, onPrint }: {
         <VStack gap={0.5}>
           <Text type="supporting">Final score</Text>
           <HStack gap={1} align="center" wrap="wrap">
-            <Text type="display-2" weight="bold" hasTabularNumbers>{marks(finalScore)}</Text>
+            <Text type="display-2" weight="bold" color="accent" hasTabularNumbers>{marks(finalScore)}</Text>
             <Text type="large" color="secondary">/ {maximum}</Text>
           </HStack>
         </VStack>
         <VStack gap={0.5}>
           <Text type="supporting">Projected grade</Text>
-          <Text type="display-2" weight="bold" color={grade?.current.letter === 'U' ? 'secondary' : 'accent'}>
+          <Text type="large" weight="semibold">
             {grade ? gradeLabel(grade.current) : '—'}
           </Text>
         </VStack>
@@ -311,11 +308,11 @@ const statusOptions = [
   { value: 'unmet', label: 'Not met' },
 ]
 
-type UserRequirementKey = 'registration' | 'cutoff' | 'milestonesEligibility' | 'levelOne'
+type UserRequirementKey = 'registration' | 'cutoffConfirmed' | 'milestonesEligibility' | 'levelOne'
 
 const requirementInputKeys: Record<string, UserRequirementKey | undefined> = {
   registration: 'registration',
-  cutoff: 'cutoff',
+  cutoff: 'cutoffConfirmed',
   milestones: 'milestonesEligibility',
   levelOne: 'levelOne',
 }
@@ -323,8 +320,8 @@ const requirementInputKeys: Record<string, UserRequirementKey | undefined> = {
 export function DlEligibilityCard({ inputs, update, result }: CalculatorProps) {
   const { requirements, met, overall, standardPass, policy } = result.eligibility
   const descriptions: Record<string, string> = {
-    registration: `Registration Form 1 deadline: ${d.registrationFormDeadline}.`,
-    cutoff: `Reach the Kaggle cutoff of ${d.kaggleCutoff} with a trained model. Cutoff deadline: ${d.deadlines.januaryOrEarlier.cutoff} for January 2026 or earlier; ${d.deadlines.mayOrSeptember.cutoff} for May or September 2026.`,
+    registration: 'Confirm registration by your term’s published deadline.',
+    cutoff: 'The score must reach the cutoff you entered above. Confirm that you achieved it with a trained model by your term’s deadline.',
     milestones: `At least ${d.milestoneMinimum} of ${d.milestoneTotal} milestones submitted. Confirm this against your own project records.`,
     levelOne: 'Level-1 viva with 7 checkpoints cleared.',
     total: `Final score of at least ${d.passingMinimum}/100. This is computed from the marks entered above.`,
@@ -425,6 +422,13 @@ export function DlVivaPolicyCard({ result }: { result: DlResult }) {
 
 const methods = [
   {
+    id: 'leaderboard',
+    title: 'Kaggle leaderboard formula',
+    source: 'Confirmed scoring formula',
+    official: `Kaggle marks = ${d.kaggleMax} × (Best − Cutoff) ÷ (Top − Cutoff).`,
+    detail: 'Use your competition’s official cutoff and top score. A score below the cutoff earns zero and does not meet the score requirement. A score equal to the cutoff earns zero but reaches the cutoff. The reverse calculator rearranges the same formula.',
+  },
+  {
     id: 'formula',
     title: 'Component weights and base score',
     source: 'Official DL & GenAI guidelines',
@@ -456,7 +460,7 @@ const methods = [
     id: 'passing',
     title: 'Passing criteria',
     source: 'Official DL & GenAI guidelines',
-    official: `Standard passing requires a final score of at least ${d.passingMinimum}/100 and a Level-2 viva of at least ${d.vivaMinimum}/40, together with registration, the Kaggle cutoff of ${d.kaggleCutoff}, at least ${d.milestoneMinimum} of ${d.milestoneTotal} milestones, and Level-1 viva clearance.`,
+    official: `Standard passing requires a final score of at least ${d.passingMinimum}/100 and a Level-2 viva of at least ${d.vivaMinimum}/40, together with registration, reaching the competition’s official cutoff with a trained model, at least ${d.milestoneMinimum} of ${d.milestoneTotal} milestones, and Level-1 viva clearance.`,
     detail: 'The checklist records confirmed user-reported status for qualitative items and computed status for score- and viva-based requirements. Additional project-quality criteria are listed in the eligibility section.',
   },
   {
@@ -468,7 +472,7 @@ const methods = [
   },
   {
     id: 'deadlines',
-    title: 'Forms and deadlines',
+    title: `Forms and deadlines (${d.term})`,
     source: 'Official DL & GenAI guidelines',
     official: `Registration Form 1: ${d.registrationFormDeadline}. Report and deployment Forms 2 and 3: ${d.reportFormDeadline}. Cutoff and viva deadlines: ${d.deadlines.januaryOrEarlier.cutoff} and ${d.deadlines.januaryOrEarlier.viva} for January 2026 or earlier, and ${d.deadlines.mayOrSeptember.cutoff} and ${d.deadlines.mayOrSeptember.viva} for May or September 2026.`,
     detail: 'Deadlines are shown for reference and are not used in the score arithmetic.',

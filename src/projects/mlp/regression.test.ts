@@ -19,7 +19,7 @@ const cases: Record<string, MlpInputs> = {
   example_low_viva: { ...example, viva: '24.99', vivaSource: 'actual', levelTwo: 'met' },
   example_d_grade: { ...example, notebook: '4', viva: '20', vivaSource: 'actual', levelTwo: 'met' },
   example_zero: {
-    ...defaults, best: '0.650', cutoff: '0.650', submissions: '5', maximumSubmissions: '150',
+    ...defaults, best: '0.650', cutoff: '0.650', topScore: '0.725', submissions: '5', maximumSubmissions: '150',
     notebook: '0', milestones: 0, viva: '0', theory: 'january',
   },
 }

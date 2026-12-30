@@ -11,13 +11,13 @@ The app runs entirely in the browser. Inputs are saved in local storage, calcula
 | Route | Calculator | What it does |
 | --- | --- | --- |
 | `/` | Home | Lists the two real project calculators. |
-| `/mlp` | MLP Project (2026T3) | Preserves the existing MLP calculator: leaderboard formula, submissions, milestones, notebook marks, Level-2 viva, bonus, registration penalty, passing checklist, target grade planner, reverse leaderboard calculator, and confirmed S–U grade scale. |
-| `/dl-genai` | DL & GenAI Project (T3 2026) | Combines published component marks, adds the optional deployment bonus with a 100-point final cap, estimates the grade, and checks passing criteria and the September 2026 Viva Policy separately. |
+| `/mlp` | MLP Project | Calculates leaderboard marks, submissions, milestones, notebook, Level-2 viva, bonus, and penalties. Includes passing checks and a viva target planner. |
+| `/dl-genai` | DL & GenAI Project | Calculates leaderboard and project marks, applies the deployment bonus and final cap, and checks passing criteria and the Viva Policy separately. |
 
 ## Tech stack
 
 - React 19 + TypeScript + Vite
-- Astryx Design System (`@astryxdesign/core`, `@astryxdesign/theme-neutral`, StyleX) with the neutral theme and local Figtree fonts
+- Astryx Design System (`@astryxdesign/core`, `@astryxdesign/theme-neutral`, StyleX) with custom blue and teal theme tokens and local Figtree fonts
 - Lucide React icons
 - Vitest for unit and regression tests
 - Browser LocalStorage for saved inputs and theme preference
@@ -61,13 +61,21 @@ Both calculators use the confirmed continuous thresholds:
 
 Grade boundaries are evaluated on the final estimated total. Passing requirements are tracked separately from the letter grade.
 
-### MLP Project (2026T3)
+### Kaggle leaderboard (both calculators)
 
-The existing MLP scoring model and eligibility logic are preserved. The confirmed E and U grade boundaries extend the old scale without changing totals, component marks, bonus rules, penalties, or eligibility checks.
+Enter your best Kaggle score, the official cutoff, and the top leaderboard score for your competition. The top must exceed the cutoff and your score cannot exceed the top. No term-specific scores are prefilled by default.
+
+- Marks: `30 × (Best − Cutoff) ÷ (Top − Cutoff)`, bounded to 0–30. For example, a best score of 0.80, cutoff of 0.65, and top of 0.95 yield 15.00/30.
+- Reverse target: `Cutoff + (Target marks ÷ 30) × (Top − Cutoff)`. A zero-mark target returns the cutoff.
+- At or below the cutoff, both award zero marks. MLP requires strictly exceeding the cutoff; DL & GenAI requires reaching it with a trained model. The calculators still ask for confirmation of the applicable deadline/trained-model requirement.
+
+### MLP Project
+
+The existing scoring and eligibility rules are preserved. Historical deadlines and the specified batch and theory-term bonus rules refer to the September 2026 project guidelines. Select **Another term** to confirm whether the five-mark bonus applies under your own rules.
 
 | Component | Rule used | Source |
 | --- | --- | --- |
-| Leaderboard | `L = 30 × (best − cutoff) / (0.725 − cutoff)`, bounded to 0–30. A score equal to the cutoff earns zero and does not count as crossing it. | Supplied MLP guidelines p. 4 and term clarification. |
+| Leaderboard | Use the shared formula above with your competition’s cutoff and top score. | Supplied MLP guidelines p. 4 and term clarification. |
 | Submissions | Top 20% earns 5 marks. Otherwise fewer than 10 valid submissions earns 0; remaining cases use `S = 5 × (N − 10) / (Nmax − 10)`. | Guidelines pp. 4–5. |
 | Milestones | One mark per completed milestone, up to 5; at least 2 are mandatory. | Guidelines pp. 4–7 and term clarification. |
 | Notebook and viva | Notebook out of 10. Level-2 viva out of 50 with a mandatory minimum of 25. | Guidelines pp. 3–5 and 7–9. |
@@ -76,18 +84,18 @@ The existing MLP scoring model and eligibility logic are preserved. The confirme
 | Total | `Base = notebook + milestones + leaderboard + submissions + viva`. Estimated total is `Base + bonus − penalty`; maximum is 100 or 105 depending on the confirmed bonus. | Guidelines pp. 2–5. |
 | Passing checklist | Registration, cutoff crossed by the term deadline, at least 2 milestones, Level-1 clearance, and Level-2 clearance with at least 25 actual marks. | Guidelines pp. 1–5 and 7–9. |
 | Target planner | Required viva marks are the grade threshold minus all other fixed marks, floored at 25 and rounded upward to two decimals where needed. A target above 50 is unachievable. | Derived from the total formula and viva minimum. |
-| Reverse leaderboard | `Required Kaggle score = cutoff + (target marks / 30) × (0.725 − cutoff)`. | Rearranged from the leaderboard formula. |
+| Reverse leaderboard | Uses the same editable competition scores and the reverse formula above. | Rearranged from the leaderboard formula. |
 
-The hypothetical example (Kaggle 0.710, cutoff 0.650, 80/150 submissions, 8 notebook marks, 4 milestones, 35 viva marks, 5 bonus marks, no penalty) produces 24.00 leaderboard marks, 2.50 submission marks, 73.50 base, and 78.50/105 (B). The minimum viva targets are 36.50 for A and 46.50 for S.
+The hypothetical example (Kaggle 0.710, cutoff 0.650, top 0.725, 80/150 submissions, 8 notebook marks, 4 milestones, 35 viva marks, 5 bonus marks, no penalty) produces 24.00 leaderboard marks, 2.50 submission marks, 73.50 base, and 78.50/105 (B). The minimum viva targets are 36.50 for A and 46.50 for S.
 
-### DL & GenAI Project (T3 2026)
+### DL & GenAI Project
 
 | Component | Maximum | Notes |
 | --- | --- | --- |
-| Kaggle performance (`KP`) | 30 | Kaggle cutoff 0.65 is part of the passing checklist. |
+| Kaggle performance (`KP`) | 30 | Calculated from the three editable scores using the shared formula above. |
 | Notebook and code quality (`C`) | 5 | — |
 | Project report (`projectReportMarks`) | 10 | Individual input range **0–10**. |
-| Report submission (`reportSubmissionMarks`) | 5 | Individual input range **0–5**, for 15 marks combined across the two report fields. |
+| Report submission (`reportSubmitted`) | 5 | **Yes = 5**, **No = 0**, unanswered = pending. Combined with report evaluation, the maximum is 15. |
 | Level-2 viva (`V`) | 40 | Standard viva minimum is 20/40. |
 | Milestones (`M`) | 10 | At least 2 of 5 milestones are required for passing. |
 | Base score | 100 | `baseScore = kaggleMarks + notebookMarks + projectReportMarks + reportSubmissionMarks + vivaMarks + milestoneMarks`. |
@@ -99,6 +107,7 @@ Examples covered by tests:
 - Base 98 + deployment bonus 5 = **100**
 - Base 100 + deployment bonus 5 = **100**
 - Base 87 + bonus 5 = **92 (S)**
+- The loaded example (Kaggle 0.92, cutoff 0.65, top 0.95, report submitted) earns 27.00/30 for Kaggle and **93.00/100 (S)** overall.
 - Base 75 + bonus 5 = **80 (A)**
 - 69.99 = **C**; 70 = **B**
 - 39.99 = **U (Fail)**
@@ -108,13 +117,14 @@ Passing is evaluated independently of the grade:
 - Standard passing requires a final score of at least **50/100** and a Level-2 viva of at least **20/40**, plus registration, the Kaggle cutoff, at least 2 of 5 milestones, and Level-1 viva clearance.
 - Official project criteria also cover at least three model types (from-scratch, pretrained, and a model of your choice), W&B runs and comparisons, and a commit history spanning more than three weeks. These qualitative items are referenced in the UI and are not auto-scored.
 - **DLGenAI Viva Policy (September 2026 onwards):** Level-2 viva **below 15/40** gives a **U grade and redo**; **15 to below 25/40** may be passed with a **D/E grade at instructor discretion**; **25/40 or higher** is outside that discretion band. Standard passing criteria are still displayed separately.
-- Deadlines from the official guidelines: registration Form 1 due **October 20, 2026**; report and deployment Forms 2–3 due **November 30, 2026**; cutoff/viva dates **October 30 / November 15, 2026** for January 2026 or earlier, and **November 15 / November 30, 2026** for May or September 2026.
+- Historical **T3 2026** deadlines: registration Form 1 due **October 20, 2026**; report and deployment Forms 2–3 due **November 30, 2026**; cutoff/viva dates **October 30 / November 15, 2026** for January 2026 or earlier, and **November 15 / November 30, 2026** for May or September 2026. Use your term’s official deadlines.
 
 Sources used while implementing: the supplied official DL & GenAI guidelines PDF, the DL & GenAI Project Report Guidelines PDF, and the published DLGenAI Viva Policy effective September 2026 onwards. The source PDFs are excluded from Git via `.gitignore` and are not part of the deployed build.
 
 ## Assumptions and limitations
 
-- Incomplete or invalid required inputs leave the estimated total and grade incomplete. In the DL calculator, project report marks are accepted only from 0–10 and report submission marks only from 0–5; exceeding either individual limit makes the result incomplete.
+- Incomplete or invalid required inputs leave totals and grades incomplete. DL report evaluation accepts 0–10 and report submission needs an explicit Yes or No. Previously saved submission scores of 0 and 5 map to No and Yes respectively; intermediate values remain pending until you select an answer.
+- Previously saved MLP scores are preserved, but a top score must be entered if there wasn’t a saved one. Previously entered DL Kaggle marks cannot be converted to competition scores; enter the three scores to continue.
 - MLP submission marks can be determined without a leaderboard maximum when the top-20% or below-10 rule applies; supplied counts are still checked for validity.
 - Score and grade calculations use unrounded marking components. Displayed marks normally use two decimals. The MLP planner rounds required viva marks upward while accounting for floating-point noise near boundaries.
 - Eligibility checkboxes/selectors are self-reported for qualitative criteria. A current Kaggle score cannot prove when the cutoff was crossed, and expected MLP viva marks only support planning.
@@ -141,7 +151,7 @@ The included [netlify.toml](netlify.toml) builds with `npm run build`, publishes
 
 ## Legacy URL and permanent redirect
 
-The previous production host is **`https://mlp-scorecalc.vercel.app`** and must continue to work permanently. The preferred generalized host is **`https://iitm-project-calculator.vercel.app`**, which is served by the same Vercel project/repository.
+The current production host is **`https://mlp-scorecalc.vercel.app`** and must continue to work permanently. The intended new host is **`https://iitm-project-calculator.vercel.app`**.
 
 Do not enable the host redirect before the new alias is assigned and verified: sending the live legacy host to an unassigned hostname would break existing users.
 
@@ -152,7 +162,7 @@ Do not enable the host redirect before the new alias is assigned and verified: s
 3. Deploy this build and verify on the new host:
    - `/` shows the project home page.
    - `/mlp` and `/dl-genai` load directly and survive a browser refresh.
-   - Existing MLP local-storage data still loads (the old MLP storage key `mlp-scorecalc-inputs-v1` is preserved).
+   - MLP data migrated on the same origin still loads under `mlp-scorecalc-inputs-v1`. Local storage does not transfer between hostnames.
    - Query parameters and hash deep links such as `/mlp#score-summary` still resolve.
 4. Only after verification, add a permanent host-scoped redirect in the project's `vercel.json` (or the Vercel dashboard) so every request to the legacy host goes to `/mlp` on the new host. Matching the exact legacy hostname prevents the new host from ever redirecting back to itself. Example configuration:
 

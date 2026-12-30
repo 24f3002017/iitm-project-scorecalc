@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import {
-  AlertCircle, Award, BarChart3, BookOpen, Clipboard, Flag, FlaskConical, Mic, Printer, RotateCcw, ShieldCheck, Target,
+  AlertCircle, Award, BookOpen, Clipboard, Flag, FlaskConical, Mic, Printer, RotateCcw, ShieldCheck, Target,
 } from 'lucide-react'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Banner } from '@astryxdesign/core/Banner'
@@ -21,15 +21,16 @@ import { gradeLabel, passingGrades } from '../../config/grading'
 import { marks } from '../../lib/format'
 import { valueOf } from '../../lib/validation'
 import {
-  reverseLeaderboard, type GradePlan, type ProjectResult,
+  type GradePlan, type ProjectResult,
 } from '../../projects/mlp/calculations'
 import { competition as c } from '../../projects/mlp/config'
 import type { MlpInputs, UpdateMlpInput } from '../../projects/mlp/types'
 import {
-  bestInput, countInput, cutoffInput, notebookInput, penaltyInput, targetInput, vivaInput,
+  countInput, notebookInput, penaltyInput, vivaInput,
 } from '../../projects/mlp/validation'
 import type { MarkSource, Status } from '../../types'
 import { BreakdownRow, NumberField, ResponsiveGrid, SectionCard, StatusBadge } from '../ui'
+import { LeaderboardCard } from '../LeaderboardCard'
 
 interface CalculatorProps {
   inputs: MlpInputs
@@ -46,115 +47,17 @@ export function MlpHeaderActions({ hasInput, onExample, onReset }: { hasInput: b
   )
 }
 
-function ReverseLeaderboard({ inputs, update, result }: CalculatorProps) {
-  const validated = targetInput(inputs.targetLeaderboard)
-  const target = valueOf(validated)
-  const reverse = target !== null && result.cutoff !== null ? reverseLeaderboard(target, result.cutoff, result.best) : null
-  return (
-    <Collapsible
-      defaultIsOpen={false}
-      trigger={(
-        <VStack gap={0}>
-          <Text weight="semibold">Reverse leaderboard calculator</Text>
-          <Text type="supporting">Find the Kaggle score for your target marks</Text>
-        </VStack>
-      )}
-    >
-      <VStack gap={3} paddingBlockStart={2} width="100%">
-        <NumberField
-          label={`How many leaderboard marks are you targeting? (out of ${c.leaderboardMax})`}
-          raw={inputs.targetLeaderboard}
-          onChange={(value) => update('targetLeaderboard', value)}
-          validation={validated}
-        />
-        <ResponsiveGrid minWidth={110} maxColumns={3} breakpoint={560} gap={2}>
-          <VStack gap={0.5}>
-            <Text type="supporting">Required Kaggle score</Text>
-            <Text weight="semibold" hasTabularNumbers>{reverse ? String(reverse.required) : '—'}</Text>
-          </VStack>
-          <VStack gap={0.5}>
-            <Text type="supporting">Current Kaggle score</Text>
-            <Text weight="semibold" hasTabularNumbers>{result.best ?? '—'}</Text>
-          </VStack>
-          <VStack gap={0.5}>
-            <Text type="supporting">Improvement needed</Text>
-            <Text weight="semibold" hasTabularNumbers>
-              {reverse?.improvement == null ? '—' : Number(reverse.improvement.toPrecision(12))}
-            </Text>
-          </VStack>
-        </ResponsiveGrid>
-        {reverse?.achieved != null && (
-          <StatusBadge status={reverse.achieved ? 'met' : 'pending'} label={reverse.achieved ? 'Score target reached' : 'Improvement needed'} />
-        )}
-        {result.cutoff === null && <Text type="supporting">Enter a valid official cutoff score above to calculate a target.</Text>}
-        {target === 0 && <Text type="supporting">To cross the cutoff, your Kaggle score must be strictly higher than it.</Text>}
-      </VStack>
-    </Collapsible>
-  )
-}
-
 export function MlpLeaderboardCard({ inputs, update, result }: CalculatorProps) {
-  const { leaderboard } = result
-  const percentage = leaderboard?.percentage ?? 0
-  const best = inputs.best.trim()
-  const cutoff = inputs.cutoff.trim()
-  const substituted = leaderboard
-    ? `${c.leaderboardMax} × (${best} − ${cutoff}) / (${c.topScore} − ${cutoff})`
-    : `${c.leaderboardMax} × (Your score − Cutoff) / (${c.topScore} − Cutoff)`
   return (
-    <SectionCard
+    <LeaderboardCard
       id="leaderboard"
       title="Leaderboard calculator"
-      description="Convert your best Kaggle score into project marks."
-      icon={BarChart3}
-      aside={<StatusBadge status={!leaderboard ? 'pending' : leaderboard.crossed ? 'met' : 'unmet'} label={!leaderboard ? 'Awaiting scores' : leaderboard.crossed ? 'Cutoff crossed' : 'Cutoff not crossed'} />}
-    >
-      <ResponsiveGrid minWidth={190} maxColumns={2} breakpoint={560} gap={3}>
-        <NumberField
-          label="Your best Kaggle score"
-          raw={inputs.best}
-          onChange={(value) => update('best', value)}
-          validation={bestInput(inputs.best)}
-          placeholder="Enter score"
-          description={`Fixed top score: ${c.topScore}`}
-        />
-        <NumberField
-          label="Official cutoff score"
-          raw={inputs.cutoff}
-          onChange={(value) => update('cutoff', value)}
-          validation={cutoffInput(inputs.cutoff)}
-          placeholder="Enter cutoff"
-          description={`Must be below ${c.topScore}`}
-        />
-      </ResponsiveGrid>
-      <VStack gap={2} width="100%">
-        <HStack justify="between" align="center" wrap="wrap" gap={2} width="100%">
-          <VStack gap={0.5}>
-            <Text type="supporting">Leaderboard marks</Text>
-            <HStack gap={1} align="center">
-              <Text type="display-3" weight="bold" hasTabularNumbers>{marks(leaderboard?.marks ?? null)}</Text>
-              <Text type="large" color="secondary">/ {c.leaderboardMax}</Text>
-            </HStack>
-          </VStack>
-          <Text type="supporting">{leaderboard ? `${percentage.toFixed(2)}% earned` : `${c.leaderboardMax} marks max`}</Text>
-        </HStack>
-        <ProgressBar
-          label="Leaderboard marks earned"
-          value={percentage}
-          max={100}
-          hasValueLabel
-          formatValueLabel={(value) => `${value.toFixed(2)}%`}
-        />
-        <Text type="code" as="p" wordBreak="break-word" color="secondary">
-          {substituted}{leaderboard && ` → ${marks(leaderboard.marks)} marks`}
-        </Text>
-        {leaderboard && !leaderboard.crossed && (
-          <Text type="supporting">The cutoff must be strictly exceeded. Scores at or below it earn zero marks.</Text>
-        )}
-      </VStack>
-      <Divider />
-      <ReverseLeaderboard inputs={inputs} update={update} result={result} />
-    </SectionCard>
+      inputs={inputs}
+      result={result}
+      update={update}
+      cutoffMet={result.leaderboard?.crossed ?? null}
+      cutoffRule="MLP requires a score strictly above the cutoff."
+    />
   )
 }
 
@@ -341,6 +244,7 @@ const termOptions = [
   { value: 'january', label: c.theoryTerms.january.label },
   { value: 'may', label: c.theoryTerms.may.label },
   { value: 'september', label: c.theoryTerms.september.label },
+  { value: 'other', label: 'Another term' },
 ]
 const batchOptions = [
   { value: 'unknown', label: 'Not confirmed' },
@@ -354,7 +258,8 @@ const bonusOptions = [
 ]
 
 export function MlpBonusCard({ inputs, update, result }: CalculatorProps) {
-  const canConfirm = Boolean(inputs.theory && c.theoryTerms[inputs.theory].bonusEligible && inputs.batch === 'batch1')
+  const otherTerm = inputs.theory === 'other'
+  const canConfirm = otherTerm || (inputs.batch === 'batch1' && (inputs.theory === 'may' || inputs.theory === 'september'))
   return (
     <SectionCard
       id="adjustments"
@@ -368,20 +273,23 @@ export function MlpBonusCard({ inputs, update, result }: CalculatorProps) {
           options={termOptions}
           hasClear
           value={inputs.theory || null}
-          onChange={(value) => update('theory', (value ?? '') as MlpInputs['theory'])}
+          onChange={(value) => {
+            update('theory', (value ?? '') as MlpInputs['theory'])
+            if (otherTerm || value === 'other') update('bonusEligibility', 'pending')
+          }}
           placeholder="Select theory term"
           width="100%"
         />
-        <Selector
+        {!otherTerm && <Selector
           label="Level-2 viva batch"
           options={batchOptions}
           value={inputs.batch}
           onChange={(value) => update('batch', (value ?? 'unknown') as MlpInputs['batch'])}
           width="100%"
-        />
+        />}
         {canConfirm && (
           <Selector
-            label="Bonus eligibility"
+            label={otherTerm ? 'Five-mark bonus under your term’s rules' : 'Bonus eligibility'}
             options={bonusOptions}
             value={inputs.bonusEligibility}
             onChange={(value) => update('bonusEligibility', (value ?? 'pending') as Status)}
@@ -449,13 +357,13 @@ export function MlpSummaryCard({ result, inputs, onCopy, onPrint }: {
         <VStack gap={0.5}>
           <Text type="supporting">Estimated total</Text>
           <HStack gap={1} align="center" wrap="wrap">
-            <Text type="display-2" weight="bold" hasTabularNumbers>{marks(total)}</Text>
+            <Text type="display-2" weight="bold" color="accent" hasTabularNumbers>{marks(total)}</Text>
             <Text type="large" color="secondary">/ {maximum ?? '—'}</Text>
           </HStack>
         </VStack>
         <VStack gap={0.5}>
           <Text type="supporting">Projected grade</Text>
-          <Text type="display-2" weight="bold" color={grade?.current.letter === 'U' ? 'secondary' : 'accent'}>
+          <Text type="large" weight="semibold">
             {grade ? gradeLabel(grade.current) : '—'}
           </Text>
         </VStack>
@@ -497,12 +405,12 @@ const statusOptions = [
 
 export function MlpEligibilityCard({ inputs, update, result }: CalculatorProps) {
   const { requirements, met, overall } = result.eligibility
-  const term = inputs.theory ? c.theoryTerms[inputs.theory] : null
+  const term = inputs.theory && inputs.theory !== 'other' ? c.theoryTerms[inputs.theory] : null
   const descriptions: Record<(typeof requirements)[number]['key'], string> = {
-    registration: `Registration deadline: ${c.registrationDeadline}.`,
-    cutoffDeadline: term ? `Cutoff deadline: ${term.cutoffDeadline}. Confirm this separately from your current score.` : 'Select your theory term to see the applicable cutoff deadline.',
+    registration: `Use your term’s deadline. The ${c.term} registration deadline was ${c.registrationDeadline}.`,
+    cutoffDeadline: term ? `${c.term} cutoff deadline: ${term.cutoffDeadline}. Confirm this separately from your current score.` : 'Use the cutoff deadline in your project guidelines.',
     milestones: result.milestones === null ? 'Select your completed milestones in the calculator.' : `${result.milestones} of ${c.milestoneMax} completed.`,
-    levelOne: term ? `Complete both vivas by ${term.vivaDeadline}.` : 'Report your confirmed clearance in the designated batch.',
+    levelOne: term ? `${c.term} viva deadline: ${term.vivaDeadline}.` : 'Report your confirmed clearance in the designated batch.',
     levelTwo: inputs.vivaSource === 'expected' && result.viva !== null && result.viva >= c.vivaMinimum
       ? 'The expected score meets the mark requirement. Confirm clearance and enter actual marks.'
       : `Confirm clearance and enter actual marks of at least ${c.vivaMinimum}/${c.vivaMax}.`,
@@ -601,7 +509,7 @@ const methods = [
     title: 'Leaderboard formula',
     pages: 'Page 4',
     official: 'The guidelines scale your best score against the cutoff and the top leaderboard score.',
-    detail: `For ${c.term}, L = ${c.leaderboardMax} × (Best − Cutoff) ÷ (${c.topScore} − Cutoff). The top score is fixed and the official cutoff is entered by the student. Scores at or below the cutoff earn zero marks. Crossing the cutoff requires a strictly higher score.`,
+    detail: `L = ${c.leaderboardMax} × (Best − Cutoff) ÷ (Top − Cutoff). Use the official cutoff and top score for your competition. Scores at or below the cutoff earn zero marks. Crossing the cutoff requires a strictly higher score.`,
   },
   {
     id: 'submission',
@@ -622,7 +530,7 @@ const methods = [
     title: 'Bonus eligibility',
     pages: 'Pages 2–3',
     official: `May and September 2026 theory students can earn up to ${c.bonusMax} bonus marks in Batch 1. Batch 2 and January 2026 or earlier earn zero.`,
-    detail: `Confirm your batch and eligibility before the bonus enters your estimate. A confirmed five-mark bonus raises the maximum estimate to ${c.baseMax + c.bonusMax}.`,
+    detail: `The listed batch and theory rules apply to ${c.term}. For another term, confirm eligibility under its official rules. A confirmed five-mark bonus raises the maximum estimate to ${c.baseMax + c.bonusMax}.`,
   },
   {
     id: 'eligibility',
@@ -645,7 +553,7 @@ export function MlpMethodology() {
     <SectionCard
       id="methodology"
       title="Methodology and assumptions"
-      description="Sources and implementation notes for the MLP calculator."
+      description={`Scoring sources and implementation notes. Historical deadlines and bonus rules refer to ${c.term}.`}
       icon={BookOpen}
     >
       <CollapsibleGroup type="multiple" hasDividers>

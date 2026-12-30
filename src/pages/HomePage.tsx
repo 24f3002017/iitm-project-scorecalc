@@ -1,4 +1,4 @@
-import { ArrowRight, BarChart3, BrainCircuit, Check, LockKeyhole, ShieldCheck } from 'lucide-react'
+import { ArrowRight, BarChart3, BrainCircuit } from 'lucide-react'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { HStack } from '@astryxdesign/core/HStack'
@@ -18,46 +18,35 @@ const projectIcons = {
 export function HomePage() {
   useDocumentTitle('IITM BS Project Score Calculator')
   return (
-    <VStack gap={8} width="100%">
+    <VStack gap={6} width="100%">
       <PageHeader
         title="IITM BS Project Score Calculator"
-        description="Calculate project marks, estimate grades, and check published passing requirements for IIT Madras BS project courses. Everything runs locally in your browser."
+        description="Estimate your project marks and grade using your term’s Kaggle scores. Your inputs stay in this browser."
       />
 
       <VStack gap={4}>
-        <VStack gap={1}>
-          <Heading level={2}>Choose a calculator</Heading>
-          <Text color="secondary">Pick the project course you want to evaluate.</Text>
-        </VStack>
+        <Heading level={2}>Choose your project</Heading>
         <ResponsiveGrid minWidth={300} maxColumns={2} breakpoint={680} gap={4}>
           {projects.map((project) => {
             const ProjectIcon = projectIcons[project.id]
             return (
-              <Card key={project.id} padding={5} elevation="low" width="100%">
-                <VStack gap={4} height="100%" justify="between">
-                  <VStack gap={4}>
+              <Card key={project.id} className={`course-card course-card-${project.id}`} padding={4} width="100%">
+                <VStack gap={5} height="100%" justify="between" align="start">
+                  <VStack gap={3}>
                     <HStack gap={2} align="center">
                       <Icon icon={ProjectIcon} size="lg" color="accent" />
                       <VStack gap={0.5}>
                         <Heading level={3}>{project.name}</Heading>
-                        <Text type="supporting">{project.fullName}, {project.term}</Text>
+                        <Text color="secondary">{project.fullName}</Text>
                       </VStack>
                     </HStack>
                     <Text textWrap="pretty">{project.shortDescription}</Text>
-                    <VStack gap={1}>
-                      {project.details.map((detail) => (
-                        <HStack key={detail} gap={1.5} align="center">
-                          <Icon icon={Check} size="sm" color="success" />
-                          <Text type="supporting">{detail}</Text>
-                        </HStack>
-                      ))}
-                    </VStack>
                   </VStack>
                   <Button
-                    label={`Open ${project.name} calculator`}
+                    label={`Open ${project.id === 'mlp' ? 'MLP' : 'DL & GenAI'} calculator`}
                     href={project.path}
                     variant="primary"
-                    width="100%"
+                    size="lg"
                     endContent={<Icon icon={ArrowRight} size="sm" />}
                   />
                 </VStack>
@@ -67,34 +56,6 @@ export function HomePage() {
         </ResponsiveGrid>
       </VStack>
 
-      <Card variant="muted" padding={5} width="100%">
-        <VStack gap={3}>
-          <Heading level={2}>Built for quick what-if checks</Heading>
-          <ResponsiveGrid minWidth={220} maxColumns={3} breakpoint={620} gap={4}>
-            <HStack gap={2} align="start">
-              <Icon icon={ShieldCheck} size="md" color="secondary" />
-              <VStack gap={0.5}>
-                <Text weight="semibold">Passing stays separate</Text>
-                <Text type="supporting" textWrap="pretty">Eligibility and viva requirements are checked apart from the letter grade.</Text>
-              </VStack>
-            </HStack>
-            <HStack gap={2} align="start">
-              <Icon icon={LockKeyhole} size="md" color="secondary" />
-              <VStack gap={0.5}>
-                <Text weight="semibold">Local and private</Text>
-                <Text type="supporting" textWrap="pretty">Inputs stay in this browser. No account, server, analytics, or external API.</Text>
-              </VStack>
-            </HStack>
-            <HStack gap={2} align="start">
-              <Icon icon={BarChart3} size="md" color="secondary" />
-              <VStack gap={0.5}>
-                <Text weight="semibold">Rules are documented</Text>
-                <Text type="supporting" textWrap="pretty">Each calculator lists its published sources, formulas, and limits.</Text>
-              </VStack>
-            </HStack>
-          </ResponsiveGrid>
-        </VStack>
-      </Card>
     </VStack>
   )
 }

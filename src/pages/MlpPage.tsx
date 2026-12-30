@@ -14,7 +14,6 @@ import {
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { projectResult } from '../projects/mlp/calculations'
-import { competition as c } from '../projects/mlp/config'
 import { scoreText } from '../projects/mlp/format'
 import { mlpDefaults, mlpExample, restoreMlpInputs } from '../projects/mlp/inputs'
 import type { MlpInputs, UpdateMlpInput } from '../projects/mlp/types'
@@ -73,14 +72,13 @@ export function MlpPage() {
       <VStack gap={3} width="100%">
         <PageHeader
           title="MLP Project Score Calculator"
-          description={`For ${c.termLabel}, calculate Kaggle leaderboard marks, project totals, viva targets, grades, and mandatory passing requirements for the Machine Learning Practice project.`}
+          description="Calculate leaderboard and project marks, check passing requirements, and plan your viva score for a target grade."
           actions={<MlpHeaderActions hasInput={hasInput} onExample={loadExample} onReset={() => hasInput ? setConfirm('reset') : showToast({ body: 'Calculator is already at its defaults.' })} />}
         />
         {inputs.example && (
           <Banner
             status="info"
-            title="Hypothetical example loaded"
-            description="These values are illustrative and do not represent an actual student result."
+            title="Hypothetical example"
             endContent={<Button label="Clear example" variant="ghost" size="sm" onClick={() => setConfirm('reset')} />}
           />
         )}

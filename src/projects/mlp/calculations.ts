@@ -1,16 +1,10 @@
 import { atLeast, passingGrades, gradeFor, type Grade } from '../../config/grading'
 import type { Status, Validation } from '../../types'
 import { sumMarks, valueOf } from '../../lib/validation'
+import { leaderboardResult } from '../../lib/leaderboard'
 import { competition as c } from './config'
 import type { MlpInputs } from './types'
-import { bestInput, countInput, cutoffInput, notebookInput, penaltyInput, targetInput, vivaInput } from './validation'
-
-export function leaderboardMarks(best: number, cutoff: number) {
-  if (bestInput(String(best)).kind !== 'value' || cutoffInput(String(cutoff)).kind !== 'value') return null
-  const crossed = best > cutoff
-  const marks = Math.min(c.leaderboardMax, Math.max(0, c.leaderboardMax * ((best - cutoff) / (c.topScore - cutoff))))
-  return { marks, percentage: 100 * marks / c.leaderboardMax, crossed }
-}
+import { countInput, notebookInput, penaltyInput, vivaInput } from './validation'
 
 type SubmissionResult = Validation & { rule: string }
 
@@ -41,6 +35,10 @@ export function milestoneMarks(count: number | null) {
 
 export function bonusMarks({ theory, batch, bonusEligibility }: Pick<MlpInputs, 'theory' | 'batch' | 'bonusEligibility'>) {
   if (!theory) return { marks: null, reason: 'Select your theory completion term to check bonus eligibility.' }
+  if (theory === 'other') {
+    if (bonusEligibility === 'pending') return { marks: null, reason: 'Check your term’s official rules and confirm whether the five-mark bonus applies.' }
+    return { marks: bonusEligibility === 'met' ? c.bonusMax : 0, reason: 'Bonus based on the eligibility you confirmed for your term.' }
+  }
   if (!c.theoryTerms[theory].bonusEligible) return { marks: 0, reason: 'This theory completion term earns zero bonus marks.' }
   if (batch === 'batch2') return { marks: 0, reason: 'Batch 2 earns zero bonus marks.' }
   if (batch === 'unknown') return { marks: null, reason: 'Bonus is pending until your viva batch is confirmed.' }
@@ -58,17 +56,6 @@ export function planViva(threshold: number, fixedMarks: number) {
     ? nearest / 100
     : Math.ceil(scaled) / 100
   return { required, achievable: atLeast(c.vivaMax, required), display }
-}
-
-export function reverseLeaderboard(target: number, cutoff: number, current: number | null) {
-  if (valueOf(targetInput(String(target))) === null || valueOf(cutoffInput(String(cutoff))) === null) return null
-  const required = target === c.leaderboardMax ? c.topScore : cutoff + target / c.leaderboardMax * (c.topScore - cutoff)
-  const marks = current === null ? null : leaderboardMarks(current, cutoff)
-  return {
-    required,
-    improvement: marks && current !== null ? Math.max(0, required - current) : null,
-    achieved: marks && current !== null ? current >= required && (target === 0 || marks.crossed) : null,
-  }
 }
 
 export function passingEligibility(inputs: MlpInputs, milestones: number | null, viva: number | null) {
@@ -94,9 +81,8 @@ export function passingEligibility(inputs: MlpInputs, milestones: number | null,
 export type GradePlan = Grade & ReturnType<typeof planViva>
 
 export function projectResult(inputs: MlpInputs) {
-  const best = valueOf(bestInput(inputs.best))
-  const cutoff = valueOf(cutoffInput(inputs.cutoff))
-  const leaderboard = best !== null && cutoff !== null ? leaderboardMarks(best, cutoff) : null
+  const scores = leaderboardResult(inputs)
+  const { leaderboard } = scores
   const submission = submissionMarks(inputs.submissions, inputs.maximumSubmissions, inputs.topTwenty)
   const notebook = valueOf(notebookInput(inputs.notebook))
   const viva = valueOf(vivaInput(inputs.viva))
@@ -111,7 +97,7 @@ export function projectResult(inputs: MlpInputs) {
   const grade = total === null ? null : gradeFor(total)
   const plans: GradePlan[] | null = fixed === null ? null : passingGrades.map((grade) => ({ ...grade, ...planViva(grade.threshold, fixed) }))
   const eligibility = passingEligibility(inputs, milestones, viva)
-  return { best, cutoff, leaderboard, submission, notebook, viva, milestones, bonus, penalty, base, total, maximum, grade, plans, eligibility }
+  return { ...scores, submission, notebook, viva, milestones, bonus, penalty, base, total, maximum, grade, plans, eligibility }
 }
 
 export type ProjectResult = ReturnType<typeof projectResult>

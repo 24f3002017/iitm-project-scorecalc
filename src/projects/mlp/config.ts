@@ -1,8 +1,8 @@
+import { leaderboardMax } from '../../lib/leaderboard'
+
 export const competition = {
   term: '2026T3',
-  termLabel: 'September 2026 Term',
-  topScore: 0.725,
-  leaderboardMax: 30,
+  leaderboardMax,
   submissionMax: 5,
   notebookMax: 10,
   milestoneMax: 5,

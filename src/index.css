@@ -1,5 +1,6 @@
-/* Hallmark · modern-minimal app · direction: calm, exact, academic · theme: Astryx neutral · nav: TopNav wordmark, project tabs, utility icons · hero: left-aligned intro, result summary is the single bright moment · signature: tabular score pairs with threshold ruler and ruled breakdown · footer: mast note with calculator links */
-/* Critique: quiet chrome, one emphasised score summary per calculator, explicit pass/viva states, no decorative imagery or gradients. */
+/* Hallmark · modern-minimal app · direction: academic score sheet · theme: Astryx ink, blue and teal · nav: TopNav course tabs · hero: course index · signature: live formula beside a ruled marks breakdown · footer: source and authorship notes */
+/* Critique: reserve color for course choices, scores and status; leave the rest of the worksheet quiet. */
+/* Hallmark · waive 39b · the Astryx input field is a 32px clickable control around a 20px text editor · the leaderboard audit measures the inner editor rather than the rendered field */
 
 @layer reset, astryx-base, astryx-theme;
 
@@ -15,6 +16,25 @@ html {
 body {
   min-width: 280px;
   overflow-x: clip;
+}
+
+.site-shell {
+  min-block-size: 100svh;
+}
+
+.course-card {
+  border-block-start: var(--spacing-0-5) solid var(--color-accent);
+}
+
+.course-card-dl-genai {
+  --color-accent: var(--score-teal);
+  --color-icon-accent: var(--score-teal);
+  --color-on-accent: var(--score-on-teal);
+}
+
+.leaderboard-result {
+  background: var(--color-background-muted);
+  border-radius: var(--radius-inner);
 }
 
 :where(a, button, input, textarea, select, [tabindex]):focus-visible {
@@ -35,7 +55,7 @@ body {
   display: flex;
 }
 
-@media (min-width: 880px) {
+@media (min-width: 960px) {
   .mobile-only-jump {
     display: none;
   }
@@ -56,7 +76,8 @@ body {
 
   html,
   body {
-    background: white !important;
+    color-scheme: light !important;
+    background: var(--color-background-surface) !important;
   }
 
   * {

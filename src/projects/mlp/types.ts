@@ -1,12 +1,11 @@
 import type { competition } from './config'
 import type { MarkSource, Status } from '../../types'
+import type { LeaderboardInputs } from '../../lib/leaderboard'
 
-export type TheoryTerm = keyof typeof competition.theoryTerms
+export type TheoryTerm = keyof typeof competition.theoryTerms | 'other'
 export type VivaBatch = 'unknown' | 'batch1' | 'batch2'
 
-export interface MlpInputs {
-  best: string
-  cutoff: string
+export interface MlpInputs extends LeaderboardInputs {
   submissions: string
   maximumSubmissions: string
   topTwenty: boolean
@@ -23,7 +22,6 @@ export interface MlpInputs {
   cutoffDeadline: Status
   levelOne: Status
   levelTwo: Status
-  targetLeaderboard: string
   example: boolean
 }
 

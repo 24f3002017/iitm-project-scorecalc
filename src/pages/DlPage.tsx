@@ -14,7 +14,6 @@ import {
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { projectResult } from '../projects/dl-genai/calculations'
-import { dlConfig as d } from '../projects/dl-genai/config'
 import { scoreText } from '../projects/dl-genai/format'
 import { dlDefaults, dlExample, restoreDlInputs } from '../projects/dl-genai/inputs'
 import type { DlInputs, UpdateDlInput } from '../projects/dl-genai/types'
@@ -73,14 +72,13 @@ export function DlPage() {
       <VStack gap={3} width="100%">
         <PageHeader
           title="DL & GenAI Project Score Calculator"
-          description={`For ${d.termLabel}, combine component marks into the base score, apply the capped deployment bonus, estimate your grade, and check the passing criteria and Viva Policy.`}
+          description="Calculate your Kaggle and project marks, estimate your grade, and check the passing criteria and Viva Policy."
           actions={<DlHeaderActions hasInput={hasInput} onExample={loadExample} onReset={() => hasInput ? setConfirm('reset') : showToast({ body: 'Calculator is already at its defaults.' })} />}
         />
         {inputs.example && (
           <Banner
             status="info"
-            title="Hypothetical example loaded"
-            description="These values are illustrative and do not represent an actual student result."
+            title="Hypothetical example"
             endContent={<Button label="Clear example" variant="ghost" size="sm" onClick={() => setConfirm('reset')} />}
           />
         )}

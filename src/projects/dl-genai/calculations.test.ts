@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { gradeFor } from '../../config/grading'
+import { reverseLeaderboard } from '../../lib/leaderboard'
 import { projectResult, vivaPolicyFor } from './calculations'
 import { dlDefaults, dlExample, restoreDlInputs } from './inputs'
-import {
-  kaggleMarksInput, projectReportInput, reportPair, reportSubmissionInput, vivaMarksInput,
-} from './validation'
+import { projectReportInput, vivaMarksInput } from './validation'
 
 function marksInput(overrides: Partial<Parameters<typeof projectResult>[0]> = {}) {
   return {
     ...dlDefaults,
-    kaggleMarks: '30', notebookMarks: '5', projectReportMarks: '10', reportSubmissionMarks: '5',
-    vivaMarks: '40', milestoneMarks: '10', registration: 'met' as const, cutoff: 'met' as const,
+    best: '30', cutoff: '0', topScore: '30', notebookMarks: '5', projectReportMarks: '10', reportSubmitted: 'yes' as const,
+    vivaMarks: '40', milestoneMarks: '10', registration: 'met' as const, cutoffConfirmed: 'met' as const,
     milestonesEligibility: 'met' as const, levelOne: 'met' as const, ...overrides,
   }
 }
@@ -22,12 +21,12 @@ function resultWithBase(base: number, options: { bonus?: boolean; viva?: number;
   const kaggle = Math.min(30, Math.max(0, remaining))
   const notebook = Math.min(5, Math.max(0, remaining - kaggle))
   const report = Math.min(15, Math.max(0, remaining - kaggle - notebook))
-  const projectReport = Math.min(10, report)
-  const reportSubmission = report - projectReport
+  const reportSubmitted = report > 10 ? 'yes' : 'no'
+  const projectReport = reportSubmitted === 'yes' ? report - 5 : report
   const milestones = Math.min(10, Math.max(0, remaining - kaggle - notebook - report))
   return projectResult(marksInput({
-    kaggleMarks: String(kaggle), notebookMarks: String(notebook),
-    projectReportMarks: String(projectReport), reportSubmissionMarks: String(reportSubmission),
+    best: String(kaggle), notebookMarks: String(notebook),
+    projectReportMarks: String(projectReport), reportSubmitted,
     vivaMarks: String(viva), milestoneMarks: String(milestones),
     deploymentBonus: options.bonus ?? false, ...options.overrides,
   }))
@@ -36,8 +35,8 @@ function resultWithBase(base: number, options: { bonus?: boolean; viva?: number;
 describe('DL & GenAI formula', () => {
   it('adds components into a base score and final score', () => {
     const result = projectResult(dlExample)
-    expect(result.base).toBeCloseTo(87, 12)
-    expect(result.finalScore).toBe(92)
+    expect(result.base).toBeCloseTo(88, 12)
+    expect(result.finalScore).toBeCloseTo(93, 12)
     expect(result.maximum).toBe(100)
     expect(result.grade?.current?.letter).toBe('S')
     expect(result.eligibility.overall).toBe('met')
@@ -46,8 +45,37 @@ describe('DL & GenAI formula', () => {
   it('keeps the confirmed report inputs and totals in the example', () => {
     const result = projectResult(dlExample)
     expect(result.projectReport).toBe(9.5)
-    expect(result.reportSubmission).toBe(4)
-    expect(result.reportTotal).toBe(13.5)
+    expect(result.reportSubmission).toBe(5)
+    expect(result.reportTotal).toBe(14.5)
+  })
+
+  it.each([
+    ['0.80', '0.65', '0.95', 15],
+    ['0.84', '0.72', '0.9', 20],
+    ['0.95', '0.65', '0.95', 30],
+  ])('uses scores %s, %s and %s in Kaggle marks and the final score', (best, cutoff, topScore, expected) => {
+    const result = projectResult({ ...dlExample, best, cutoff, topScore })
+    expect(result.kaggle).toBeCloseTo(expected, 12)
+    expect(result.finalScore).toBeCloseTo(expected + 66, 12)
+    expect(reverseLeaderboard(expected, Number(cutoff), Number(topScore), null)?.required).toBeCloseTo(Number(best), 12)
+  })
+
+  it.each([
+    ['0.70', '0.65', '0.65', 'topScore'],
+    ['0.55', '0.65', '0.60', 'topScore'],
+    ['0.96', '0.65', '0.95', 'best'],
+  ] as const)('rejects scores %s, %s and %s', (best, cutoff, topScore, field) => {
+    const result = projectResult({ ...dlExample, best, cutoff, topScore })
+    expect(result.fields[field].kind).toBe('invalid')
+    expect(result.kaggle).toBeNull()
+    expect(result.finalScore).toBeNull()
+  })
+
+  it('awards zero below and at the cutoff, but only equality reaches it', () => {
+    const below = projectResult({ ...dlExample, best: '0.64' })
+    const equal = projectResult({ ...dlExample, best: '0.65' })
+    expect(below).toMatchObject({ kaggle: 0, cutoffReached: false, eligibility: { overall: 'unmet' } })
+    expect(equal).toMatchObject({ kaggle: 0, cutoffReached: true, eligibility: { overall: 'met' } })
   })
 
   it.each([
@@ -65,48 +93,29 @@ describe('DL & GenAI formula', () => {
   })
 
   it('keeps the published component maxima and rejects excess values', () => {
-    expect(kaggleMarksInput('30').kind).toBe('value')
-    expect(kaggleMarksInput('30.01').kind).toBe('invalid')
     expect(vivaMarksInput('40').kind).toBe('value')
     expect(vivaMarksInput('40.01').kind).toBe('invalid')
     expect(projectResult(marksInput({ notebookMarks: '5.1' })).finalScore).toBeNull()
     expect(projectResult(marksInput({ milestoneMarks: '10.1' })).finalScore).toBeNull()
-    expect(projectResult(marksInput({ kaggleMarks: '-1' })).finalScore).toBeNull()
+    expect(projectResult(marksInput({ best: '-1' })).finalScore).toBeNull()
     expect(projectResult(marksInput({ vivaMarks: 'abc' })).finalScore).toBeNull()
   })
 
-  it('enforces the individual project report and report submission maxima', () => {
+  it('enforces the project report maximum independently of submission', () => {
     expect(projectReportInput('0').kind).toBe('value')
     expect(projectReportInput('10').kind).toBe('value')
-    const reportTooHigh = projectReportInput('10.01')
-    expect(reportTooHigh).toMatchObject({ kind: 'invalid', message: 'Enter a value of 10 or less.' })
-    expect(reportSubmissionInput('0').kind).toBe('value')
-    expect(reportSubmissionInput('5').kind).toBe('value')
-    const submissionTooHigh = reportSubmissionInput('5.01')
-    expect(submissionTooHigh).toMatchObject({ kind: 'invalid', message: 'Enter a value of 5 or less.' })
+    expect(projectReportInput('10.01')).toMatchObject({ kind: 'invalid', message: 'Enter a value of 10 or less.' })
+    expect(projectResult(marksInput({ projectReportMarks: '12' }))).toMatchObject({
+      projectReport: null, reportSubmission: 5, reportTotal: null, base: null, finalScore: null, grade: null,
+    })
+  })
 
-    const validPair = reportPair({ projectReportMarks: '10', reportSubmissionMarks: '5' })
-    expect(validPair).toMatchObject({ kind: 'value', value: { projectReport: 10, reportSubmission: 5, total: 15 } })
-    expect(reportPair({ projectReportMarks: '', reportSubmissionMarks: '5' }).kind).toBe('missing')
-    expect(reportPair({ projectReportMarks: '10', reportSubmissionMarks: '' }).kind).toBe('missing')
-    expect(reportPair({ projectReportMarks: '-1', reportSubmissionMarks: '5' }).kind).toBe('invalid')
-    expect(reportPair({ projectReportMarks: '10.01', reportSubmissionMarks: '0' }).kind).toBe('invalid')
-    expect(reportPair({ projectReportMarks: '0', reportSubmissionMarks: '5.01' }).kind).toBe('invalid')
-    expect(reportPair({ projectReportMarks: '10', reportSubmissionMarks: '5' }).kind).toBe('value')
-
-    expect(projectResult(marksInput({ projectReportMarks: '10', reportSubmissionMarks: '5' })).base).toBe(100)
-    expect(projectResult(marksInput({ projectReportMarks: '0', reportSubmissionMarks: '0' })).base).toBe(85)
-
-    for (const overrides of [
-      { projectReportMarks: '10.01' }, { projectReportMarks: '12', reportSubmissionMarks: '4' },
-      { projectReportMarks: '0', reportSubmissionMarks: '5.01' }, { projectReportMarks: '9', reportSubmissionMarks: '6' },
-    ]) {
-      const invalid = projectResult(marksInput(overrides))
-      expect(invalid.base).toBeNull()
-      expect(invalid.finalScore).toBeNull()
-      expect(invalid.grade).toBeNull()
-      expect(invalid.reportValidation.kind).toBe('invalid')
-    }
+  it.each([
+    ['yes', 5, 15, 100],
+    ['no', 0, 10, 95],
+    ['', null, null, null],
+  ] as const)('uses binary submission %j in the breakdown and final score', (reportSubmitted, reportSubmission, reportTotal, finalScore) => {
+    expect(projectResult(marksInput({ reportSubmitted }))).toMatchObject({ projectReport: 10, reportSubmission, reportTotal, finalScore })
   })
 
   it('applies the optional deployment bonus only when confirmed', () => {
@@ -121,12 +130,17 @@ describe('DL & GenAI formula', () => {
 
   it('restores valid stored inputs safely', () => {
     expect(restoreDlInputs(null)).toEqual(dlDefaults)
-    expect(restoreDlInputs({ kaggleMarks: 24, vivaMarks: '30', deploymentBonus: true, registration: 'met', example: true })).toMatchObject({
-      kaggleMarks: '24', vivaMarks: '30', deploymentBonus: true, registration: 'met', example: true,
+    expect(restoreDlInputs({ kaggleMarks: 24, cutoff: 'met', vivaMarks: '30', deploymentBonus: true, registration: 'met', example: true })).toMatchObject({
+      best: '', cutoff: '', topScore: '', cutoffConfirmed: 'met', vivaMarks: '30', deploymentBonus: true, registration: 'met', example: true,
     })
-    expect(restoreDlInputs({ kaggleMarks: '<bad>', registration: 'bogus', vivaMarks: { x: 1 } })).toMatchObject({
-      kaggleMarks: '<bad>', registration: 'pending', vivaMarks: '',
+    expect(restoreDlInputs({ best: '0.80000123', cutoff: 0.65, topScore: '0.95', reportSubmitted: 'no' })).toMatchObject({
+      best: '0.80000123', cutoff: '0.65', topScore: '0.95', reportSubmitted: 'no',
     })
+    expect(restoreDlInputs({ reportSubmissionMarks: '4' }).reportSubmitted).toBe('')
+    expect(restoreDlInputs({ reportSubmissionMarks: 2.5 }).reportSubmitted).toBe('')
+    expect(restoreDlInputs({ reportSubmissionMarks: 5 }).reportSubmitted).toBe('yes')
+    expect(restoreDlInputs({ reportSubmissionMarks: '0.00' }).reportSubmitted).toBe('no')
+    expect(restoreDlInputs({ reportSubmissionMarks: '5', reportSubmitted: '' }).reportSubmitted).toBe('')
   })
 })
 
@@ -139,7 +153,7 @@ describe('DL & GenAI passing and viva policy', () => {
   })
 
   it('keeps passing independent from grade at the 50 and 40 boundaries', () => {
-    const total50 = resultWithBase(50, { viva: 25, overrides: { cutoff: 'met', registration: 'met', milestonesEligibility: 'met', levelOne: 'met' } })
+    const total50 = resultWithBase(50, { viva: 25 })
     expect(total50.grade?.current?.letter).toBe('D')
     expect(total50.eligibility.overall).toBe('met')
     expect(total50.eligibility.standardPass).toBe(true)
@@ -184,7 +198,7 @@ describe('DL & GenAI passing and viva policy', () => {
     expect(projectResult(dlExample).eligibility.overall).toBe('met')
     expect(projectResult({ ...dlExample, registration: 'pending' }).eligibility.overall).toBe('pending')
     expect(projectResult({ ...dlExample, vivaMarks: '18', registration: 'pending' }).eligibility.overall).toBe('pending')
-    expect(projectResult({ ...dlExample, cutoff: 'unmet' }).eligibility.overall).toBe('unmet')
+    expect(projectResult({ ...dlExample, cutoffConfirmed: 'unmet' }).eligibility.overall).toBe('unmet')
     expect(projectResult({ ...dlExample, milestonesEligibility: 'unmet' }).eligibility.overall).toBe('unmet')
     expect(projectResult({ ...dlExample, levelOne: 'unmet' }).eligibility.overall).toBe('unmet')
   })

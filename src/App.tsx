@@ -1,7 +1,9 @@
 import { Theme } from '@astryxdesign/core/theme'
 import { LayerProvider } from '@astryxdesign/core/Layer'
 import { LinkProvider } from '@astryxdesign/core/Link'
-import { themes, defaultThemeSlug } from './astryx-themes'
+import './astryx-themes'
+import { scoreTheme } from './score-theme'
+import { dlScoreTheme } from './dl-score-theme'
 import { SiteShell } from './components/SiteShell'
 import { useTheme } from './hooks/useTheme'
 import { AppLink, RouterProvider, useRouter } from './lib/router'
@@ -18,19 +20,22 @@ function RoutedPage() {
   return <NotFoundPage />
 }
 
-export default function App() {
+function ThemedApp() {
+  const { pathname } = useRouter()
   const { theme, toggle } = useTheme()
   return (
-    <Theme theme={themes[defaultThemeSlug]} mode={theme}>
+    <Theme theme={pathname === '/dl-genai' ? dlScoreTheme : scoreTheme} mode={theme}>
       <LayerProvider>
-        <RouterProvider>
-          <LinkProvider component={AppLink}>
-            <SiteShell theme={theme} toggleTheme={toggle}>
-              <RoutedPage />
-            </SiteShell>
-          </LinkProvider>
-        </RouterProvider>
+        <LinkProvider component={AppLink}>
+          <SiteShell theme={theme} toggleTheme={toggle}>
+            <RoutedPage />
+          </SiteShell>
+        </LinkProvider>
       </LayerProvider>
     </Theme>
   )
+}
+
+export default function App() {
+  return <RouterProvider><ThemedApp /></RouterProvider>
 }

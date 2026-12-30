@@ -1,36 +1,55 @@
 import { describe, expect, it } from 'vitest'
 import { gradeFor } from '../../config/grading'
 import { numberInput, sumMarks } from '../../lib/validation'
-import { bonusMarks, leaderboardMarks, milestoneMarks, passingEligibility, planViva, projectResult, reverseLeaderboard, submissionMarks } from './calculations'
+import { leaderboardMarks, reverseLeaderboard } from '../../lib/leaderboard'
+import { bonusMarks, milestoneMarks, passingEligibility, planViva, projectResult, submissionMarks } from './calculations'
 import { mlpDefaults as defaults, mlpExample as example, restoreMlpInputs as restoreInputs } from './inputs'
-import { bestInput, countInput, cutoffInput, notebookInput, vivaInput } from './validation'
+import { countInput, notebookInput, vivaInput } from './validation'
 
 describe('leaderboard marks', () => {
   it('scales Kaggle performance and computes the percentage', () => {
-    const result = leaderboardMarks(0.710, 0.650)
+    const result = leaderboardMarks(0.710, 0.650, 0.725)
     expect(result?.marks).toBeCloseTo(24, 12)
     expect(result?.percentage).toBeCloseTo(80, 12)
     expect(result?.crossed).toBe(true)
   })
 
   it.each([0.650, 0.649999])('awards zero at or below the cutoff (%s)', (score) => {
-    expect(leaderboardMarks(score, 0.650)).toEqual({ marks: 0, percentage: 0, crossed: false })
+    expect(leaderboardMarks(score, 0.650, 0.725)).toEqual({ marks: 0, percentage: 0, crossed: false })
   })
 
-  it('awards exactly 30 at the fixed top score', () => {
-    expect(leaderboardMarks(0.725, 0.650)).toEqual({ marks: 30, percentage: 100, crossed: true })
+  it('awards exactly 30 at the entered top score', () => {
+    expect(leaderboardMarks(0.725, 0.650, 0.725)).toEqual({ marks: 30, percentage: 100, crossed: true })
   })
 
   it.each([[0.726, 0.650], [0.710, 0.725], [0.710, 0.726], [-1, 0.650], [NaN, 0.650], [0.710, -1], [0.710, Infinity]])(
-    'rejects invalid scores and zero denominators (%s, %s)', (best, cutoff) => expect(leaderboardMarks(best, cutoff)).toBeNull(),
+    'rejects invalid scores and zero denominators (%s, %s)', (best, cutoff) => expect(leaderboardMarks(best, cutoff, 0.725)).toBeNull(),
   )
 
   it('accepts long decimals and distinguishes missing fields from invalid fields', () => {
-    expect(bestInput('0.710123456789')).toEqual({ kind: 'value', value: 0.710123456789 })
-    expect(cutoffInput('')).toEqual({ kind: 'missing' })
-    expect(bestInput('abc').kind).toBe('invalid')
-    expect(bestInput('0x10').kind).toBe('invalid')
+    expect(projectResult({ ...example, best: '0.710123456789' }).best).toBe(0.710123456789)
+    expect(projectResult(defaults).fields.cutoff).toEqual({ kind: 'missing' })
+    expect(projectResult({ ...example, best: 'abc' }).fields.best.kind).toBe('invalid')
+    expect(projectResult({ ...example, best: '0x10' }).fields.best.kind).toBe('invalid')
     expect(projectResult(defaults).leaderboard).toBeNull()
+  })
+
+  it('uses another competition’s parameters in totals, grade, and viva targets', () => {
+    const inputs = { ...example, best: '0.80', cutoff: '0.65', topScore: '0.95' }
+    const result = projectResult(inputs)
+    expect(result.leaderboard?.marks).toBeCloseTo(15, 12)
+    expect(result.total).toBeCloseTo(69.5, 12)
+    expect(result.grade?.current.letter).toBe('C')
+    expect(result.plans?.find(({ letter }) => letter === 'A')?.display).toBe(45.5)
+    expect(projectResult({ ...inputs, cutoff: '0.70', topScore: '0.90' }).leaderboard?.marks).toBeCloseTo(15, 12)
+    expect(restoreInputs({ best: '0.80', cutoff: '0.65' }).topScore).toBe('')
+    expect(restoreInputs({ topScore: '0.95000012345' }).topScore).toBe('0.95000012345')
+  })
+
+  it('lets students confirm the applicable bonus for another term', () => {
+    expect(projectResult({ ...example, theory: 'other', bonusEligibility: 'pending' }).total).toBeNull()
+    expect(projectResult({ ...example, theory: 'other', bonusEligibility: 'unmet' }).total).toBeCloseTo(73.5, 12)
+    expect(projectResult({ ...example, theory: 'other', bonusEligibility: 'met' }).total).toBeCloseTo(78.5, 12)
   })
 })
 
@@ -163,12 +182,12 @@ describe('confirmed grades and target planning', () => {
   })
 
   it('reverses the leaderboard formula and checks achievement', () => {
-    expect(reverseLeaderboard(24, 0.650, 0.710)).toEqual({ required: 0.710, improvement: 0, achieved: true })
-    expect(reverseLeaderboard(30, 0.650, 0.710)?.improvement).toBeCloseTo(0.015, 12)
-    expect(reverseLeaderboard(0, 0.650, 0.650)).toMatchObject({ required: 0.650, achieved: true })
-    expect(reverseLeaderboard(20, 0.650, null)).toMatchObject({ improvement: null, achieved: null })
-    expect(reverseLeaderboard(30, 0.725, 0.710)).toBeNull()
-    expect(reverseLeaderboard(31, 0.650, 0.710)).toBeNull()
+    expect(reverseLeaderboard(24, 0.650, 0.725, 0.710)).toEqual({ required: 0.710, improvement: 0, achieved: true })
+    expect(reverseLeaderboard(30, 0.650, 0.725, 0.710)?.improvement).toBeCloseTo(0.015, 12)
+    expect(reverseLeaderboard(0, 0.650, 0.725, 0.650)).toMatchObject({ required: 0.650, achieved: true })
+    expect(reverseLeaderboard(20, 0.650, 0.725, null)).toMatchObject({ improvement: null, achieved: null })
+    expect(reverseLeaderboard(30, 0.725, 0.725, 0.710)).toBeNull()
+    expect(reverseLeaderboard(31, 0.650, 0.725, 0.710)).toBeNull()
   })
 })
 

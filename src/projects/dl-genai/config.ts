@@ -1,8 +1,9 @@
+import { leaderboardMax } from '../../lib/leaderboard'
+
 export const dlConfig = {
   term: 'T3 2026',
-  termLabel: 'T3 2026',
   projectName: 'Deep Learning & Generative AI Project',
-  kaggleMax: 30,
+  kaggleMax: leaderboardMax,
   notebookMax: 5,
   projectReportMax: 10,
   reportSubmissionMax: 5,
@@ -16,7 +17,6 @@ export const dlConfig = {
   vivaMinimum: 20,
   vivaDiscretionFloor: 15,
   vivaDiscretionBelow: 25,
-  kaggleCutoff: 0.65,
   milestoneMinimum: 2,
   milestoneTotal: 5,
   registrationFormDeadline: 'October 20, 2026',
@@ -26,5 +26,5 @@ export const dlConfig = {
     januaryOrEarlier: { cutoff: 'October 30, 2026', viva: 'November 15, 2026' },
     mayOrSeptember: { cutoff: 'November 15, 2026', viva: 'November 30, 2026' },
   },
-  reportGuidance: 'The project report carries up to 10 marks and the report submission up to 5 marks, for 15 marks combined.',
+  reportGuidance: 'The report evaluation is out of 10. Submission earns 5 marks for Yes or 0 for No. An unanswered submission is pending.',
 } as const

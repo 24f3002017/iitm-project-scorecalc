@@ -1,15 +1,17 @@
 import type { Status } from '../../types'
+import type { LeaderboardInputs } from '../../lib/leaderboard'
 
-export interface DlInputs {
-  kaggleMarks: string
+export type ReportSubmission = 'yes' | 'no' | ''
+
+export interface DlInputs extends LeaderboardInputs {
   notebookMarks: string
   projectReportMarks: string
-  reportSubmissionMarks: string
+  reportSubmitted: ReportSubmission
   vivaMarks: string
   milestoneMarks: string
   deploymentBonus: boolean
   registration: Status
-  cutoff: Status
+  cutoffConfirmed: Status
   milestonesEligibility: Status
   levelOne: Status
   example: boolean
